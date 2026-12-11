@@ -1,0 +1,496 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Forca Encantada</title>
+<meta name="claude:search" content="Jogo da forca em português com cinco personagens para escolher: duende, elfo, fada, minotauro e alienígena. O computador sorteia a palavra por tema, ou uma pessoa digita a palavra em segredo para outra adivinhar. Cada erro monta uma peça do personagem: cabeça, corpo, braços, pernas e um traço especial. Visual de noite estrelada com letras brilhantes. Também conhecido como hangman ou jogo de adivinhar a palavra.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bagel+Fat+One&family=Figtree:wght@400;600;800&display=swap" rel="stylesheet">
+<style>
+/* layout: uma coluna no celular; palco do personagem à esquerda e tabuleiro à direita no computador */
+:root{
+  --bg:#14112b; --panel:#1e1a44; --panel2:#2b2560; --line:#3d3578; --ink:#f5f0ff; --muted:#aaa2d6;
+  --accent:#ffb938; --accent-ink:#2a1a00; --good:#5be3a0; --bad:#ff7384; --char:#ffb938;
+  --display:'Bagel Fat One','Trebuchet MS',system-ui,sans-serif;
+  --body:'Figtree',system-ui,-apple-system,'Segoe UI',sans-serif;
+  color-scheme:dark;
+}
+*{box-sizing:border-box}
+html,body{margin:0;min-height:100%}
+body{background:var(--bg);color:var(--ink);font:400 16px/1.45 var(--body);-webkit-text-size-adjust:100%}
+[hidden]{display:none!important}
+:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+button{font-family:inherit;cursor:pointer}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+body::before{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;
+  background:
+    radial-gradient(1.4px 1.4px at 12% 18%,#fff9,transparent),
+    radial-gradient(1.2px 1.2px at 78% 12%,#fff8,transparent),
+    radial-gradient(1.6px 1.6px at 44% 64%,#fff7,transparent),
+    radial-gradient(1.2px 1.2px at 90% 72%,#fff8,transparent),
+    radial-gradient(1.4px 1.4px at 28% 88%,#fff6,transparent),
+    radial-gradient(900px 520px at 85% -8%,#4b3aa655,transparent),
+    radial-gradient(700px 480px at -10% 105%,#1d6f7a40,transparent);
+  background-size:380px 380px,380px 380px,380px 380px,380px 380px,380px 380px,100% 100%,100% 100%}
+#app{max-width:980px;margin:0 auto;padding:22px 16px 56px}
+.top h1{margin:6px 0 8px;font:400 clamp(2.2rem,8vw,3.6rem)/1 var(--display);color:var(--accent);letter-spacing:.01em;text-shadow:0 0 28px #ffb93855}
+.top p{margin:0;max-width:52ch;color:var(--muted)}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+.ghostbtn{background:transparent;color:var(--ink);border:1.5px solid var(--line);border-radius:10px;padding:8px 13px;font-weight:700;font-size:.9rem}
+.ghostbtn:hover{background:var(--panel2)}
+.go{display:block;width:100%;margin-top:16px;padding:15px;border:0;border-radius:14px;background:var(--accent);color:var(--accent-ink);font:400 1.4rem/1 var(--display);box-shadow:0 4px 0 #b57a10}
+.go:active{transform:translateY(2px);box-shadow:0 2px 0 #b57a10}
+</style>
+
+<main id="app">
+  <header class="top">
+    <h1>Forca Encantada</h1>
+    <p>Cada erro monta uma peça do seu personagem. Descubra a palavra antes que ele fique completo.</p>
+  </header>
+
+  <style>
+  .block{background:var(--panel);border:1px solid var(--line);border-radius:18px;padding:16px;margin-top:14px}
+  .block h2{display:flex;align-items:center;gap:10px;margin:0 0 12px;font:800 1.02rem var(--body)}
+  .n{display:grid;place-items:center;width:26px;height:26px;border-radius:50%;background:var(--accent);color:var(--accent-ink);font:800 .85rem var(--body)}
+  .chars{display:grid;grid-template-columns:repeat(auto-fit,minmax(104px,1fr));gap:10px}
+  .card{display:flex;flex-direction:column;align-items:center;gap:1px;padding:8px 6px 10px;border-radius:14px;border:2px solid transparent;color:var(--ink);text-align:center;
+    background:radial-gradient(circle at 50% 35%,color-mix(in srgb,var(--cc) 16%,transparent),transparent 72%),var(--panel2)}
+  .card svg{height:122px;width:auto;max-width:100%}
+  .card b{font-weight:800}
+  .card small{color:var(--muted);font-size:.74rem}
+  .card[aria-pressed="true"]{border-color:var(--accent);background:radial-gradient(circle at 50% 35%,color-mix(in srgb,var(--cc) 38%,transparent),transparent 74%),var(--panel2)}
+  .seg{display:grid;grid-template-columns:1fr 1fr;gap:4px;padding:4px;background:var(--bg);border-radius:12px}
+  .seg button{padding:11px 8px;border:0;border-radius:9px;background:transparent;color:var(--muted);font-weight:800;font-size:.95rem}
+  .seg button[aria-pressed="true"]{background:var(--accent);color:var(--accent-ink)}
+  .sub{margin:14px 0 8px;color:var(--muted);font-size:.88rem}
+  .chips{display:flex;flex-wrap:wrap;gap:8px}
+  .chip{padding:8px 14px;border-radius:999px;border:1.5px solid var(--line);background:transparent;color:var(--ink);font-weight:600;font-size:.92rem}
+  .chip[aria-pressed="true"]{border-color:var(--accent);background:color-mix(in srgb,var(--accent) 16%,transparent);color:var(--accent)}
+  label{display:block;margin:12px 0 6px;font-weight:700;font-size:.9rem}
+  input[type=text],input[type=password]{width:100%;padding:12px 13px;border-radius:10px;border:1.5px solid var(--line);background:var(--bg);color:var(--ink);font:600 1rem var(--body)}
+  .row{display:flex;gap:8px}
+  .note{margin:14px 0 0;color:var(--muted);font-size:.9rem}
+  .err{min-height:1.3em;margin:8px 0 0;color:var(--bad);font-weight:600;font-size:.9rem}
+  </style>
+
+  <section id="setup" aria-label="Configuração da partida">
+    <div class="block">
+      <h2><span class="n">1</span>Escolha o personagem</h2>
+      <div id="chars" class="chars" role="group" aria-label="Personagens"></div>
+    </div>
+    <div class="block">
+      <h2><span class="n">2</span>Quem escolhe a palavra?</h2>
+      <div class="seg" role="group" aria-label="Modo de jogo">
+        <button type="button" id="m-cpu" aria-pressed="true">Computador</button>
+        <button type="button" id="m-per" aria-pressed="false">Outra pessoa</button>
+      </div>
+      <div id="cpuopts">
+        <p class="sub">Tema da palavra</p>
+        <div id="cats" class="chips" role="group" aria-label="Tema"></div>
+      </div>
+      <div id="peropts" hidden>
+        <p class="note">Quem vai adivinhar não pode olhar a tela. Digite a palavra, usando só letras e espaços, e passe o aparelho.</p>
+        <label for="w-in">Palavra secreta</label>
+        <div class="row">
+          <input id="w-in" type="password" autocomplete="off" autocapitalize="characters" spellcheck="false" maxlength="30">
+          <button type="button" id="w-eye" class="ghostbtn" aria-pressed="false">Mostrar</button>
+        </div>
+        <label for="h-in">Dica (opcional)</label>
+        <input id="h-in" type="text" autocomplete="off" maxlength="40" placeholder="Ex.: um bicho da floresta">
+        <p id="err" class="err" role="alert"></p>
+      </div>
+    </div>
+    <button type="button" id="start" class="go">Começar</button>
+  </section>
+
+  <style>
+  .bar{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-top:14px}
+  .bar .tag{color:var(--muted);font-weight:600;font-size:.9rem}
+  .play{display:grid;gap:14px;margin-top:12px}
+  @media (min-width:760px){.play{grid-template-columns:minmax(280px,380px) 1fr;align-items:start}}
+  .stagewrap{border:1px solid var(--line);border-radius:18px;padding:10px 10px 14px;
+    background:radial-gradient(70% 60% at 50% 55%,color-mix(in srgb,var(--char) 30%,transparent),transparent 72%),var(--panel)}
+  #stage{display:block;width:100%;max-width:340px;height:auto;margin:0 auto;overflow:visible}
+  .pieces{display:flex;align-items:center;justify-content:center;gap:5px;flex-wrap:wrap;margin:6px 0 0;color:var(--muted);font-size:.86rem;font-weight:600}
+  .pip{width:10px;height:10px;border-radius:50%;background:var(--line)}
+  .pip.on{background:var(--accent);box-shadow:0 0 8px var(--accent)}
+  .pieces .txt{flex-basis:100%;text-align:center;margin-top:4px}
+  .board{background:var(--panel);border:1px solid var(--line);border-radius:18px;padding:16px}
+  .hint{margin:0;color:var(--muted);font-weight:600;text-align:center}
+  .word{display:flex;flex-wrap:wrap;justify-content:center;gap:14px 24px;margin:16px 0 14px}
+  .wd{display:flex;gap:4px}
+  .tl{width:var(--t,34px);height:calc(var(--t,34px)*1.3);display:grid;place-items:center;border-bottom:3px solid var(--line);
+    font:400 calc(var(--t,34px)*.8)/1 var(--display);color:var(--accent);text-shadow:0 0 14px color-mix(in srgb,var(--accent) 55%,transparent)}
+  .tl.on{border-color:var(--accent);animation:rise .3s ease-out}
+  .tl.miss{color:var(--bad);border-color:var(--bad);text-shadow:none}
+  .wrong{display:flex;align-items:center;flex-wrap:wrap;gap:6px;min-height:30px;margin-bottom:12px}
+  .wrong .lbl{color:var(--muted);font-size:.85rem;font-weight:700;margin-right:4px}
+  .wrong .x{padding:2px 9px;border-radius:8px;background:color-mix(in srgb,var(--bad) 18%,transparent);color:var(--bad);font-weight:800;font-size:.9rem}
+  .kb{display:grid;grid-template-columns:repeat(7,1fr);gap:6px}
+  .kb button{min-height:46px;border:0;border-radius:10px;background:var(--panel2);color:var(--ink);font-weight:800;font-size:1.05rem}
+  .kb button:hover:not(:disabled){background:var(--line)}
+  .kb button:nth-child(22){grid-column:2}
+  .kb button.hit{background:color-mix(in srgb,var(--good) 22%,var(--panel));color:var(--good)}
+  .kb button.no{color:var(--bad);opacity:.5;text-decoration:line-through}
+  .kb button:disabled{cursor:default}
+  .end{margin-top:16px;padding:14px;border-radius:14px;border:1.5px solid var(--line);background:var(--bg)}
+  .end.win{border-color:var(--good)}
+  .end.lose{border-color:var(--bad)}
+  .end p{margin:0 0 4px;font:400 1.35rem/1.2 var(--display)}
+  .end .sm{font:400 .95rem/1.4 var(--body);color:var(--muted);margin-bottom:12px}
+  .acts{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+  .acts .go{margin-top:0;font-size:1.15rem;padding:13px}
+  .acts .ghostbtn{padding:13px}
+  /* personagem */
+  .ghost{filter:grayscale(1) brightness(1.7);opacity:.13}
+  .pop{transform-box:fill-box;transform-origin:50% 20%;animation:pop .5s cubic-bezier(.3,1.6,.5,1) both;animation-delay:var(--d,0ms)}
+  #hang.swing{transform-origin:150px 20px;animation:swing 2.6s ease-in-out infinite}
+  #hang.won .ghost{display:none}
+  #hang.won .rope{opacity:0;transition:opacity .5s}
+  .built.dance{transform-origin:150px 280px;animation:land .6s ease-in-out both,hop .55s ease-in-out .9s 4}
+  .swing .built{filter:saturate(.55) brightness(.9)}
+  @keyframes pop{from{transform:scale(.25);opacity:0}to{transform:scale(1);opacity:1}}
+  @keyframes rise{from{transform:translateY(8px);opacity:0}to{transform:none;opacity:1}}
+  @keyframes swing{0%,100%{transform:rotate(-2.5deg)}50%{transform:rotate(2.5deg)}}
+  @keyframes land{from{transform:translateY(0)}to{transform:translateY(var(--land,20px))}}
+  @keyframes hop{0%,100%{transform:translateY(var(--land,20px)) rotate(0)}50%{transform:translateY(calc(var(--land,20px) - 14px)) rotate(-3deg)}}
+  </style>
+
+  <section id="game" hidden aria-label="Partida">
+    <div class="bar">
+      <button type="button" id="back" class="ghostbtn">← Menu</button>
+      <span id="tag" class="tag"></span>
+    </div>
+    <div class="play">
+      <div class="stagewrap">
+        <svg id="stage" viewBox="0 0 240 300" role="img" aria-label="Forca">
+          <rect x="8" y="288" width="224" height="6" rx="3" fill="#3d3578"/>
+          <rect x="30" y="18" width="10" height="272" rx="3" fill="#8a5a33"/>
+          <rect x="30" y="14" width="132" height="10" rx="3" fill="#8a5a33"/>
+          <path d="M40 66L74 24" stroke="#8a5a33" stroke-width="7" stroke-linecap="round"/>
+          <rect x="14" y="282" width="52" height="8" rx="3" fill="#6f4727"/>
+          <g id="hang"></g>
+        </svg>
+        <div id="pieces" class="pieces"></div>
+      </div>
+      <div class="board">
+        <p id="hint" class="hint"></p>
+        <div id="word" class="word" role="img"></div>
+        <div class="wrong"><span class="lbl">Erros</span><span id="wrong"></span></div>
+        <div id="kb" class="kb" role="group" aria-label="Teclado de letras"></div>
+        <div id="end" class="end" hidden>
+          <p id="endmsg"></p>
+          <p id="endsub" class="sm"></p>
+          <div class="acts">
+            <button type="button" id="again" class="go">Jogar de novo</button>
+            <button type="button" id="menu" class="ghostbtn">Trocar personagem</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+  <div id="live" class="sr" aria-live="polite"></div>
+</main>
+
+<script>
+(()=>{
+'use strict';
+const $=s=>document.querySelector(s);
+const base=s=>s.normalize('NFD').replace(/[̀-ͯ]/g,'').toUpperCase();
+const MAX=7;
+
+/* ---------- helpers de desenho ---------- */
+const ln=(x1,y1,x2,y2,c,w)=>`<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="${c}" stroke-width="${w}" stroke-linecap="round"/>`;
+const ci=(x,y,r,f,e='')=>`<circle cx="${x}" cy="${y}" r="${r}" fill="${f}" ${e}/>`;
+const el=(x,y,rx,ry,f,e='')=>`<ellipse cx="${x}" cy="${y}" rx="${rx}" ry="${ry}" fill="${f}" ${e}/>`;
+const pa=(d,f,e='')=>`<path d="${d}" fill="${f}" ${e}/>`;
+const sp=(d,c,w,e='')=>`<path d="${d}" fill="none" stroke="${c}" stroke-width="${w}" stroke-linecap="round" stroke-linejoin="round" ${e}/>`;
+const rc=(x,y,w,h,f,r=0)=>`<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="${r}" fill="${f}"/>`;
+const mir=s=>`<g transform="scale(-1 1)">${s}</g>`;
+const star=(cx,cy,R,f)=>{let d='';for(let i=0;i<10;i++){const r=i%2?R*.45:R,a=-Math.PI/2+i*Math.PI/5;d+=(i?'L':'M')+(cx+r*Math.cos(a)).toFixed(1)+' '+(cy+r*Math.sin(a)).toFixed(1)}return pa(d+'Z',f)};
+
+/* rosto: cfg = {eyes, my (boca), ink, mw, md, normal(x,y,lado,estado)} */
+function face(c,s){
+  const md=c.md||13;let o='';
+  if(s==='happy'){
+    c.eyes.forEach(([x,y])=>o+=sp(`M${x-5} ${y+1}Q${x} ${y-5} ${x+5} ${y+1}`,c.ink,2.6));
+    o+=pa(`M${-c.mw-3} ${c.my}Q0 ${c.my+md} ${c.mw+3} ${c.my}Z`,'#3b1620');
+  }else if(s==='dead'){
+    c.eyes.forEach(([x,y])=>{o+=ln(x-4,y-4,x+4,y+4,c.ink,2.4)+ln(x+4,y-4,x-4,y+4,c.ink,2.4)});
+    o+=sp(`M${-c.mw} ${c.my+3}Q${-c.mw/2} ${c.my-2} 0 ${c.my+3}T${c.mw} ${c.my+3}`,c.ink,2.2);
+  }else{
+    c.eyes.forEach(([x,y],i)=>{const sd=i?1:-1;o+=c.normal(x,y,sd,s);
+      if(s==='worried')o+=ln(x+sd*5,y-8,x-sd*5,y-12,c.ink,2.2)});
+    o+=s==='worried'?el(0,c.my+1,3.2,4,'#3b1620'):sp(`M${-c.mw} ${c.my}Q0 ${c.my+5} ${c.mw} ${c.my}`,c.ink,2.2);
+  }
+  return o;
+}
+
+/* ---------- personagens: cada peça = lista de [camada, svg] ---------- */
+const CH={
+duende:{name:'Duende',art:'o',tag:'Travesso',col:'#e0553f',foot:240,last:'Chapéu e barba',
+ parts(s){
+  const SK='#79bf58',SKD='#5a9a3f',VEST='#3f8f4e',BR='#5b3a1e';
+  const F={eyes:[[-9,66],[9,66]],my:85,ink:'#25140a',mw:6,md:10,
+    normal:(x,y,sd,st)=>ci(x,y,5.6,'#fff')+ci(x,y+1,2.8,'#1d120a')+(st==='worried'?'':ln(x+sd*6,y-10,x-sd*6,y-7,'#c4621f',2.6))};
+  const hat=pa('M-30 50C-22 34-8 22 2 15C8 10 18 8 27 12C17 12 14 18 13 26C15 37 23 44 30 50Z','#d9473b')+el(0,50,33,5.5,'#b53a2f')+rc(-6,46,12,9,'#f5c542',2);
+  const beard=pa('M-19 90Q-24 114 0 126Q24 114 19 90Q10 99 0 97Q-10 99-19 90Z','#e07b2d');
+  return [
+   [[30,el(-27,72,6,8,SK)+el(27,72,6,8,SK)+ci(0,72,26,SK)+el(0,77,6.5,5,SKD)],[35,face(F,s)]],
+   [[20,pa('M-17 100Q-21 140-16 176L16 176Q21 140 17 100Z',VEST)+rc(-17.5,148,35,8,BR)+rc(-4.5,147.5,9,9,'#f5c542',1.5)]],
+   [[25,ln(-14,108,-38,148,SK,9)+ci(-39,151,6,SK)+ln(-14,108,-27,128,VEST,12)]],
+   [[25,ln(14,108,38,148,SK,9)+ci(39,151,6,SK)+ln(14,108,27,128,VEST,12)]],
+   [[15,ln(-8,174,-13,228,BR,11)+el(-17,234,12,6,'#2e1c0d')]],
+   [[15,ln(8,174,13,228,BR,11)+el(17,234,12,6,'#2e1c0d')]],
+   [[36,beard],[40,hat]]
+  ];
+ }},
+elfo:{name:'Elfo',art:'o',tag:'Arqueiro',col:'#2fb5a8',foot:241,last:'Orelhas e arco',
+ parts(s){
+  const SK='#f3d9bf',HAIR='#e4e6f2',TEAL='#2a8c82',GOLD='#e8c35a',PANTS='#3b3f5c',BOOT='#7a4a2a';
+  const F={eyes:[[-9,73],[9,73]],my:86,ink:'#2b2140',mw:5,md:11,
+    normal:(x,y)=>pa(`M${x-5.5} ${y}Q${x} ${y-4.5} ${x+5.5} ${y}Q${x} ${y+3.5} ${x-5.5} ${y}Z`,'#fff')+ci(x,y,2.5,TEAL)+ci(x,y,1.1,'#10242a')};
+  const ears=pa('M-23 70L-46 53L-24 83Z',SK)+pa('M23 70L46 53L24 83Z',SK);
+  const bow=sp('M46 112Q76 155 46 198','#8a5a2b',4)+ln(46,112,46,198,'#e6e0cf',1.2);
+  return [
+   [[28,pa('M-27 70Q-30 42 0 42Q30 42 27 70L30 114Q18 110 15 98L-15 98Q-18 110-30 114Z',HAIR)],[30,ci(0,72,24,SK)],
+    [32,pa('M-25 68Q-16 44 3 47Q20 49 25 68Q12 57 0 58Q-14 58-25 68Z',HAIR)],[35,face(F,s)]],
+   [[20,pa('M-17 98L17 98L23 172Q0 180-23 172Z',TEAL)+sp('M-9 98L0 114L9 98',GOLD,2.5)+rc(-20,134,40,6,GOLD)+rc(-22.5,166,45,5,GOLD)]],
+   [[25,ln(-14,108,-30,134,TEAL,11)+ln(-30,134,-38,152,SK,7)+ci(-39,155,4.5,SK)]],
+   [[25,ln(14,108,30,134,TEAL,11)+ln(30,134,38,152,SK,7)+ci(39,155,4.5,SK)]],
+   [[15,ln(-8,172,-11,226,PANTS,10)+ln(-11,214,-12,234,BOOT,12)+el(-15,236,10,5,BOOT)]],
+   [[15,ln(8,172,11,226,PANTS,10)+ln(11,214,12,234,BOOT,12)+el(15,236,10,5,BOOT)]],
+   [[31,ears],[5,bow]]
+  ];
+ }},
+fada:{name:'Fada',art:'a',tag:'Mágica',col:'#e0409a',foot:235.5,last:'Asas e varinha',
+ parts(s){
+  const SK='#f9d5c4',HAIR='#e0409a',DRESS='#8f6bea',GOLD='#ffd84a';
+  const F={eyes:[[-9,73],[9,73]],my:86,ink:'#3a2560',mw:5,md:11,
+    normal:(x,y,sd)=>ci(x,y,3.8,'#3a2560')+ci(x+1,y-1.2,1.3,'#fff')+ln(x+sd*4,y-2.5,x+sd*7,y-4.5,'#3a2560',1.6)};
+  const wing=pa('M-9 106C-58 56-70 108-11 124Z','#8fe3ff','fill-opacity=".7" stroke="#d9f8ff" stroke-width="1.5"')+
+            pa('M-9 124C-50 128-54 164-12 138Z','#8fe3ff','fill-opacity=".7" stroke="#d9f8ff" stroke-width="1.5"');
+  return [
+   [[28,ci(0,47,10,HAIR)+pa('M-24 70Q-31 100-22 108Q-20 90-18 78Z',HAIR)+pa('M24 70Q31 100 22 108Q20 90 18 78Z',HAIR)],[30,ci(0,72,24,SK)],
+    [32,pa('M-24 70Q-20 46 2 48Q22 50 24 68Q10 56-4 58Q-16 60-24 70Z',HAIR)],[35,face(F,s)]],
+   [[20,pa('M-12 98L12 98L14 124L36 170Q0 180-36 170L-14 124Z',DRESS)+sp('M-14 124L14 124',GOLD,3)+ci(-18,160,1.8,GOLD)+ci(10,164,1.8,GOLD)+ci(22,156,1.5,GOLD)+ci(-4,150,1.5,GOLD)]],
+   [[25,ln(-12,108,-34,140,SK,6.5)+ci(-35,142,4.5,SK)+ci(-13,108,6.5,DRESS)]],
+   [[25,ln(12,108,36,140,SK,6.5)+ci(37,142,4.5,SK)+ci(13,108,6.5,DRESS)]],
+   [[15,ln(-7,172,-9,226,SK,6.5)+el(-11,231,7.5,4.5,'#f06fb0')]],
+   [[15,ln(7,172,9,226,SK,6.5)+el(11,231,7.5,4.5,'#f06fb0')]],
+   [[5,wing+mir(wing)],[41,ln(38,140,57,111,'#c9a24a',3)+star(58,103,9,GOLD)]]
+  ];
+ }},
+minotauro:{name:'Minotauro',art:'o',tag:'Forte',col:'#c9803f',foot:252,last:'Chifres e argola',
+ parts(s){
+  const FUR='#8b5a3c',FURD='#6a4129',SN='#d6ab84',HORN='#f1e7d0',CLOTH='#a63d3d',STRAP='#3b2a1c',GOLD='#f5c542',HOOF='#2b1d14';
+  const F={eyes:[[-11,66],[11,66]],my:96,ink:'#2b1d14',mw:5,md:7,
+    normal:(x,y,sd,st)=>ci(x,y,3.8,'#2b1d14')+ci(x+1,y-1,1.2,'#fff')+(st==='worried'?'':ln(x+sd*7,y-8,x-sd*6,y-4,STRAP,3))};
+  const ear=el(-30,60,10,5,FUR,'transform="rotate(-25 -30 60)"')+el(-30,60,6,2.5,'#c98f78','transform="rotate(-25 -30 60)"');
+  const horn=pa('M-14 54Q-40 52-38 22Q-28 38-8 46Z',HORN,'stroke="#c9bb98" stroke-width="1.5"');
+  return [
+   [[29,ear+mir(ear)],[30,el(0,72,27,26,FUR)+el(0,86,17,13,SN)+ci(-6,88,2.4,STRAP)+ci(6,88,2.4,STRAP)],[35,face(F,s)]],
+   [[20,pa('M-24 100Q-30 130-20 176L20 176Q30 130 24 100Q0 94-24 100Z',FUR)+ln(-19,103,17,168,STRAP,5)+ln(19,103,-17,168,STRAP,5)+ci(0,135,3.5,GOLD)+
+        rc(-22,166,44,9,STRAP)+rc(-4,167,8,7,GOLD,1.5)+pa('M-22 174L22 174L17 206L0 199L-17 206Z',CLOTH)]],
+   [[25,ln(-22,110,-46,150,FUR,14)+ln(-40,141,-45,149,GOLD,15)+ci(-48,154,8.5,FURD)]],
+   [[25,ln(22,110,46,150,FUR,14)+ln(40,141,45,149,GOLD,15)+ci(48,154,8.5,FURD)]],
+   [[15,ln(-10,198,-14,240,FUR,14)+rc(-22,240,16,12,HOOF,4)]],
+   [[15,ln(10,198,14,240,FUR,14)+rc(6,240,16,12,HOOF,4)]],
+   [[27,horn+mir(horn)],[36,`<circle cx="0" cy="90" r="4.2" fill="none" stroke="${GOLD}" stroke-width="2.4"/>`]]
+  ];
+ }},
+alien:{name:'Alienígena',art:'o',tag:'Curioso',col:'#7a5cf0',foot:242.5,last:'Antenas',
+ parts(s){
+  const SK='#b9a4f8',SKD='#8f79e6',SUIT='#dfe6f5',PANEL='#5b6b8c',GLOW='#3de0ff';
+  const F={eyes:[[-13,70],[13,70]],my:91,ink:'#14102a',mw:3,md:6,
+    normal:(x,y,sd)=>pa(`M${x+sd*11} ${y-6}Q${x-sd} ${y-6} ${x-sd*7} ${y+5}Q${x+sd*8} ${y+9} ${x+sd*11} ${y-6}Z`,'#14102a')+ci(x-sd*2,y+1,1.8,'#fff')};
+  const hand=(sd)=>ci(sd*38,154,5.5,SK)+ln(sd*41,157,sd*44,162,SK,2.4)+ln(sd*38,158,sd*39,164,SK,2.4)+ln(sd*35,157,sd*34,163,SK,2.4);
+  const ant=sp('M-11 47Q-14 34-20 24',SKD,3)+ci(-20,22,7.5,GLOW,'fill-opacity=".25"')+ci(-20,22,4.8,GLOW);
+  return [
+   [[30,pa('M-30 68Q-30 44 0 44Q30 44 30 68Q30 96 8 100Q0 102-8 100Q-30 96-30 68Z',SK)],[35,face(F,s)]],
+   [[20,rc(-4,97,8,9,SKD)+pa('M-16 104L16 104L18 176Q0 183-18 176Z',SUIT)+pa('M-17.5 150L17.5 150L18 156L-18 156Z',PANEL)+
+        pa('M-16 104Q0 112 16 104L14 110Q0 118-14 110Z',PANEL)+ci(0,128,7,PANEL)+ci(0,128,4.5,GLOW)]],
+   [[25,ln(-13,112,-36,150,SUIT,9)+hand(-1)]],
+   [[25,ln(13,112,36,150,SUIT,9)+hand(1)]],
+   [[15,ln(-7,176,-10,232,SUIT,10)+el(-12,237,10,5.5,PANEL)]],
+   [[15,ln(7,176,10,232,SUIT,10)+el(12,237,10,5.5,PANEL)]],
+   [[40,ant+mir(ant)]]
+  ];
+ }}
+};
+const ORDER=['duende','elfo','fada','minotauro','alien'];
+const BASE_LABELS=['Cabeça','Corpo','Braço esquerdo','Braço direito','Perna esquerda','Perna direita'];
+const label=(k,i)=>i<6?BASE_LABELS[i]:CH[k].last;
+
+/* figura: n peças, estado do rosto, pop: faixa de peças que aparecem animadas */
+function figure(key,n,s,popFrom=99,popTo=99){
+  const items=[];
+  CH[key].parts(s).forEach((arr,i)=>{if(i<n)arr.forEach(([z,svg])=>items.push([z,i,svg]))});
+  items.sort((a,b)=>a[0]-b[0]);
+  return `<g transform="translate(150 24)">`+items.map(([z,i,svg])=>{
+    const pop=i>=popFrom&&i<popTo;
+    return `<g class="pp${pop?' pop':''}"${pop?` style="--d:${(i-popFrom)*90}ms"`:''}>${svg}</g>`;
+  }).join('')+`</g>`;
+}
+
+/* ---------- palavras ---------- */
+const CATS={surpresa:'Surpresa',tecnologia:'Tecnologia',fantasia:'Fantasia',animais:'Animais',comidas:'Comidas',mente:'Mente e espírito'};
+const WORDS={
+tecnologia:['ALGORITMO','INTERNET','PROGRAMAÇÃO','NAVEGADOR','APLICATIVO','INTELIGÊNCIA ARTIFICIAL','SERVIDOR','CRIPTOGRAFIA','BLOCKCHAIN','SENSOR','TECLADO','REALIDADE VIRTUAL','HOLOGRAMA','MICROCHIP','NUVEM','ROBÔ','DRONE','BIBLIOTECA','CIBERSEGURANÇA','APRENDIZADO DE MÁQUINA'],
+fantasia:['DRAGÃO','UNICÓRNIO','FEITICEIRO','CASTELO','POÇÃO','VARINHA','CAVALEIRO','LABIRINTO','GRIFO','SEREIA','TESOURO','ENCANTAMENTO','FLORESTA ENCANTADA','CRISTAL','GUARDIÃO','PROFECIA','ARMADURA','GNOMO','BRUXA','PORTAL MÁGICO'],
+animais:['ELEFANTE','BORBOLETA','CAPIVARA','TAMANDUÁ','GOLFINHO','PAPAGAIO','JACARÉ','ONÇA PINTADA','TARTARUGA','MORCEGO','CAMALEÃO','ORNITORRINCO','PREGUIÇA','LOBO GUARÁ','ARARA AZUL','COELHO','POLVO','ÁGUIA','COLIBRI','TUCANO'],
+comidas:['BRIGADEIRO','FEIJOADA','PÃO DE QUEIJO','ABACAXI','COXINHA','TAPIOCA','ACARAJÉ','MANDIOCA','GOIABADA','PAMONHA','MORANGO','CHOCOLATE','MELANCIA','LASANHA','TOMATE','PIPOCA','CUSCUZ','AÇAÍ','JABUTICABA','BOLO DE CENOURA'],
+mente:['INCONSCIENTE','SONHO','MEDITAÇÃO','INTUIÇÃO','CATARSE','SÍMBOLO','ARQUÉTIPO','ENERGIA','GRATIDÃO','CONSCIÊNCIA','MEMÓRIA','DESEJO','ALMA','REFLEXÃO','SILÊNCIO','PERDÃO','SABEDORIA','EMPATIA','AUTOCONHECIMENTO','ASSOCIAÇÃO LIVRE']
+};
+function pickWord(cat){
+  let pool=[];
+  Object.keys(WORDS).forEach(c=>{if(cat==='surpresa'||cat===c)WORDS[c].forEach(w=>pool.push([c,w]))});
+  let fresh=pool.filter(([c,w])=>!S.used.includes(w));
+  if(!fresh.length){S.used=S.used.filter(w=>!pool.some(p=>p[1]===w));fresh=pool}
+  const p=fresh[Math.floor(Math.random()*fresh.length)];
+  S.used.push(p[1]);
+  return p;
+}
+
+/* ---------- estado ---------- */
+const S={view:'setup',char:'duende',mode:'cpu',cat:'surpresa',word:'',hint:'',guessed:[],used:[]};
+const key=()=>base(S.word);
+const errors=()=>S.guessed.filter(k=>!key().includes(k)).length;
+const won=()=>S.word&&[...key()].every(c=>c===' '||S.guessed.includes(c));
+const lost=()=>errors()>=MAX;
+const over=()=>won()||lost();
+
+/* ---------- configuração ---------- */
+function miniSVG(k){return `<svg viewBox="80 20 140 258" aria-hidden="true">${figure(k,MAX,'normal')}</svg>`}
+function renderSetup(){
+  $('#chars').innerHTML=ORDER.map(k=>`<button type="button" class="card" data-c="${k}" style="--cc:${CH[k].col}" aria-pressed="${S.char===k}">${miniSVG(k)}<b>${CH[k].name}</b><small>${CH[k].tag}</small></button>`).join('');
+  $('#cats').innerHTML=Object.keys(CATS).map(c=>`<button type="button" class="chip" data-t="${c}" aria-pressed="${S.cat===c}">${CATS[c]}</button>`).join('');
+  $('#m-cpu').setAttribute('aria-pressed',S.mode==='cpu');
+  $('#m-per').setAttribute('aria-pressed',S.mode==='per');
+  $('#cpuopts').hidden=S.mode!=='cpu';
+  $('#peropts').hidden=S.mode!=='per';
+  document.documentElement.style.setProperty('--char',CH[S.char].col);
+}
+
+/* ---------- partida ---------- */
+function fitTiles(){
+  const wd=$('#word'),len=Math.max(...S.word.split(' ').map(p=>p.length));
+  const t=Math.max(20,Math.min(42,Math.floor((wd.clientWidth-(len-1)*4)/len)));
+  wd.style.setProperty('--t',t+'px');
+}
+function renderGame(popFrom=99,popTo=99){
+  const ch=CH[S.char],er=errors(),w=won(),l=lost(),k=key();
+  const parts=S.word.split(' ');
+  $('#word').innerHTML=parts.map(p=>`<span class="wd">${[...p].map(c=>{
+    const on=S.guessed.includes(base(c)),miss=!on&&l;
+    return `<span class="tl${on?' on':''}${miss?' miss':''}">${on||miss?c:''}</span>`}).join('')}</span>`).join('');
+  $('#word').setAttribute('aria-label','Palavra: '+[...S.word].map(c=>c===' '?'espaço':(S.guessed.includes(base(c))?c:'letra oculta')).join(', '));
+  fitTiles();
+  $('#hint').textContent=S.hint+(S.hint?' · ':'')+k.replace(/ /g,'').length+' letras';
+  $('#tag').textContent=ch.name+(S.mode==='per'?' · palavra de outra pessoa':'');
+  $('#wrong').innerHTML=S.guessed.filter(x=>!k.includes(x)).map(x=>`<span class="x">${x}</span> `).join('');
+  document.querySelectorAll('#kb button').forEach(b=>{
+    const x=b.dataset.k,g=S.guessed.includes(x);
+    b.classList.toggle('hit',g&&k.includes(x));
+    b.classList.toggle('no',g&&!k.includes(x));
+    b.disabled=g||over();
+  });
+  /* personagem */
+  const st=w?'happy':l?'dead':er>=5?'worried':'normal';
+  const shown=w?MAX:er;
+  const rope=`<g class="rope"><line x1="150" y1="24" x2="150" y2="70" stroke="#d1b07a" stroke-width="3.5" stroke-linecap="round"/><circle cx="150" cy="72" r="5" fill="none" stroke="#d1b07a" stroke-width="3"/></g>`;
+  const land=Math.round(288-(24+ch.foot));
+  $('#hang').innerHTML=rope+`<g class="ghost">${figure(S.char,MAX,'normal')}</g><g class="built${w?' dance':''}" style="--land:${land}px">${figure(S.char,shown,st,popFrom,popTo)}</g>`;
+  $('#hang').classList.toggle('swing',l);
+  $('#hang').classList.toggle('won',w);
+  $('#stage').setAttribute('aria-label',`Forca com ${ch.name}: ${er} de ${MAX} peças montadas`);
+  /* peças */
+  $('#pieces').innerHTML=Array.from({length:MAX},(_,i)=>`<span class="pip${i<er?' on':''}"></span>`).join('')+
+    `<span class="txt">${er} de ${MAX} peças`+(over()?'':` · próxima: ${label(S.char,er).toLowerCase()}`)+`</span>`;
+  /* fim */
+  const end=$('#end');end.hidden=!over();
+  end.className='end'+(w?' win':l?' lose':'');
+  if(w){
+    $('#endmsg').textContent=`Você salvou ${ch.art} ${ch.name}!`;
+    $('#endsub').textContent=er===0?'Sem nenhum erro. Palavra: '+S.word+'.':`Palavra: ${S.word}. Foram ${er} ${er===1?'erro':'erros'}.`;
+  }else if(l){
+    $('#endmsg').textContent='As peças acabaram.';
+    $('#endsub').textContent='A palavra era '+S.word+'.';
+  }
+  $('#again').textContent=S.mode==='per'?'Nova palavra':'Jogar de novo';
+}
+function say(t){$('#live').textContent=t}
+function guess(x){
+  if(S.view!=='game'||over()||S.guessed.includes(x))return;
+  const before=errors();
+  S.guessed.push(x);
+  const er=errors(),hit=key().includes(x);
+  if(won()){renderGame(er,MAX);say(`Letra ${x} certa. Você venceu!`)}
+  else if(!hit){renderGame(er-1,er);say(`A letra ${x} não está na palavra. Peça ${er} de ${MAX}: ${label(S.char,er-1)}.`+(lost()?' Fim de jogo.':''))}
+  else{renderGame();say(`A letra ${x} está na palavra.`)}
+}
+
+/* ---------- navegação ---------- */
+function show(top){
+  $('#setup').hidden=S.view!=='setup';
+  $('#game').hidden=S.view!=='game';
+  document.documentElement.style.setProperty('--char',CH[S.char].col);
+  if(S.view==='game')renderGame();else renderSetup();
+  if(top)window.scrollTo(0,0);
+}
+function setErr(m){$('#err').textContent=m}
+function startRound(){
+  if(S.mode==='cpu'){
+    const [c,w]=pickWord(S.cat);S.word=w;S.hint='Tema: '+CATS[c];
+  }else{
+    const raw=$('#w-in').value.normalize('NFC').trim().replace(/\s+/g,' ').toLocaleUpperCase('pt-BR');
+    const k=base(raw),n=k.replace(/ /g,'').length;
+    if(!n||!/^[A-Z ]+$/.test(k))return setErr('Use só letras e espaços, sem números ou símbolos.');
+    if(n<3)return setErr('Digite uma palavra com pelo menos 3 letras.');
+    if(n>24)return setErr('Use no máximo 24 letras.');
+    setErr('');
+    S.word=raw;S.hint=$('#h-in').value.trim().slice(0,40);
+    $('#w-in').value='';$('#h-in').value='';
+  }
+  S.guessed=[];S.view='game';show(true);
+}
+
+function init(){
+  const kb=$('#kb');
+  kb.innerHTML=[...'ABCDEFGHIJKLMNOPQRSTUVWXYZ'].map(c=>`<button type="button" data-k="${c}" aria-label="Letra ${c}">${c}</button>`).join('');
+  kb.addEventListener('click',e=>{const b=e.target.closest('button');if(b)guess(b.dataset.k)});
+  $('#chars').addEventListener('click',e=>{const b=e.target.closest('.card');if(b){S.char=b.dataset.c;renderSetup()}});
+  $('#cats').addEventListener('click',e=>{const b=e.target.closest('.chip');if(b){S.cat=b.dataset.t;renderSetup()}});
+  $('#m-cpu').onclick=()=>{S.mode='cpu';renderSetup()};
+  $('#m-per').onclick=()=>{S.mode='per';renderSetup()};
+  $('#w-eye').onclick=()=>{const i=$('#w-in'),on=i.type==='password';i.type=on?'text':'password';$('#w-eye').textContent=on?'Ocultar':'Mostrar';$('#w-eye').setAttribute('aria-pressed',on)};
+  $('#start').onclick=startRound;
+  $('#w-in').addEventListener('keydown',e=>{if(e.key==='Enter')startRound()});
+  $('#back').onclick=$('#menu').onclick=()=>{S.view='setup';show(true)};
+  $('#again').onclick=()=>{
+    if(S.mode==='cpu')startRound();
+    else{S.view='setup';show(true);setTimeout(()=>$('#w-in').focus(),50)}
+  };
+  document.addEventListener('keydown',e=>{
+    if(e.ctrlKey||e.metaKey||e.altKey||S.view!=='game')return;
+    if(/INPUT|TEXTAREA|SELECT/.test((e.target&&e.target.tagName)||''))return;
+    if(e.key.length===1){const x=base(e.key);if(/^[A-Z]$/.test(x))guess(x)}
+  });
+  window.addEventListener('resize',()=>{if(S.view==='game')fitTiles()});
+  show(false);
+}
+
+window.claude?.hot?.snapshot(()=>JSON.parse(JSON.stringify(S)));
+const boot=d=>{if(d&&d.view&&CH[d.char])Object.assign(S,d);init()};
+window.claude?.hot?.ready?window.claude.hot.ready(boot):boot(window.claude?.hot?.data??{});
+})();
+</script>
+</body>
+</html>

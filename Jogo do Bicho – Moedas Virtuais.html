@@ -1,0 +1,270 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Jogo do Bicho – Moedas Virtuais</title>
+<style>
+:root{color-scheme:dark;--bg:#0f1a14;--card:#16261d;--card2:#1d3226;--line:#2a4535;--tx:#eaf2ec;--mut:#93ab9c;--gold:#f2c14e;--gold2:#c99a2e;--ok:#5fd38d;--bad:#ff7a6b;--r:14px}
+*{box-sizing:border-box}
+body{margin:0;background:radial-gradient(1200px 600px at 50% -200px,#1f3a2a,var(--bg));color:var(--tx);font:16px/1.45 system-ui,-apple-system,Segoe UI,Roboto,sans-serif;min-height:100vh}
+button,input{font:inherit;color:inherit}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<style>
+.wrap{max-width:880px;margin:0 auto;padding:16px 14px 60px}
+header{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;margin:6px 0 14px}
+h1{font-size:1.35rem;margin:0;letter-spacing:.3px}
+h1 small{display:block;font-size:.78rem;color:var(--mut);font-weight:400;letter-spacing:0}
+.bal{background:var(--card);border:1px solid var(--gold2);border-radius:999px;padding:8px 16px;font-weight:700;color:var(--gold);font-size:1.15rem;white-space:nowrap}
+.bal span{font-size:.72rem;color:var(--mut);font-weight:500;margin-right:6px;text-transform:uppercase;letter-spacing:.6px}
+.aviso{font-size:.78rem;color:var(--mut);background:var(--card);border:1px dashed var(--line);border-radius:10px;padding:8px 12px;margin-bottom:14px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:var(--r);padding:14px;margin-bottom:14px}
+.card h2{font-size:.85rem;margin:0 0 10px;color:var(--mut);text-transform:uppercase;letter-spacing:.8px;font-weight:600}
+.tabs{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
+.tab{background:var(--card2);border:1px solid var(--line);border-radius:10px;padding:10px 4px;cursor:pointer;text-align:center;line-height:1.2}
+.tab b{display:block;font-size:.95rem}
+.tab small{color:var(--mut);font-size:.72rem}
+.tab[aria-pressed=true]{border-color:var(--gold);background:#2a3d22;box-shadow:0 0 0 1px var(--gold) inset}
+.seg{display:flex;gap:8px;margin-top:10px}
+.seg button{flex:1;background:var(--card2);border:1px solid var(--line);border-radius:10px;padding:8px;cursor:pointer;font-size:.88rem}
+.seg button[aria-pressed=true]{border-color:var(--gold);color:var(--gold)}
+.hint{font-size:.8rem;color:var(--mut);margin-top:8px}
+.grid{display:grid;grid-template-columns:repeat(5,1fr);gap:7px}
+.an{background:var(--card2);border:1px solid var(--line);border-radius:10px;padding:6px 2px;cursor:pointer;text-align:center;font-size:.72rem;line-height:1.15}
+.an i{display:block;font-style:normal;font-size:1.5rem}
+.an em{display:block;font-style:normal;color:var(--mut);font-size:.68rem}
+.an[aria-pressed=true]{border-color:var(--gold);background:#2a3d22}
+.numrow{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.num{width:9ch;font-size:2rem;font-weight:700;letter-spacing:.15em;text-align:center;background:var(--bg);border:2px solid var(--line);border-radius:12px;padding:6px 10px;color:var(--gold)}
+.num:focus{outline:none;border-color:var(--gold)}
+.btn{background:var(--card2);border:1px solid var(--line);border-radius:10px;padding:9px 14px;cursor:pointer}
+.btn:hover{border-color:var(--gold2)}
+.btn.pri{background:linear-gradient(180deg,var(--gold),var(--gold2));color:#1b1405;font-weight:700;border:0}
+.btn:disabled{opacity:.4;cursor:not-allowed}
+.big{width:100%;padding:14px;font-size:1.05rem;margin-top:10px}
+.stake{display:flex;align-items:center;gap:10px}
+.stake input[type=range]{flex:1;accent-color:var(--gold)}
+.stake output{min-width:7ch;text-align:right;font-weight:700;color:var(--gold);font-size:1.1rem}
+.chips{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px}
+.chips button{background:var(--card2);border:1px solid var(--line);border-radius:999px;padding:4px 12px;cursor:pointer;font-size:.82rem}
+.pay{font-size:.82rem;color:var(--mut);margin-top:8px}
+.pay b{color:var(--ok)}
+.bets{list-style:none;margin:0;padding:0;display:grid;gap:6px}
+.bets li{display:flex;align-items:center;gap:10px;background:var(--card2);border-radius:10px;padding:8px 10px;font-size:.9rem}
+.bets li .t{flex:1}
+.bets li .t small{color:var(--mut);display:block}
+.bets li button{background:none;border:0;color:var(--bad);cursor:pointer;font-size:1.1rem}
+.empty{color:var(--mut);font-size:.88rem}
+.draw{display:grid;gap:8px}
+.prize{display:flex;align-items:center;gap:12px;background:var(--card2);border:1px solid var(--line);border-radius:12px;padding:8px 12px;opacity:0;transform:translateY(8px);transition:.35s}
+.prize.on{opacity:1;transform:none}
+.prize .pos{color:var(--mut);font-size:.8rem;width:3ch}
+.prize .m{font-size:1.6rem;font-weight:800;letter-spacing:.12em;color:var(--gold)}
+.prize .m u{text-decoration:none;color:var(--tx)}
+.prize .a{margin-left:auto;text-align:right;font-size:.85rem}
+.prize .a i{font-style:normal;font-size:1.4rem;margin-right:4px}
+.res{margin-top:12px;display:grid;gap:6px}
+.res div{display:flex;justify-content:space-between;gap:10px;padding:8px 10px;border-radius:10px;background:var(--card2);font-size:.9rem}
+.res .w{border:1px solid var(--ok)}
+.res .l{opacity:.75}
+.tot{font-size:1.1rem;font-weight:700;margin-top:8px}
+.tot.pos{color:var(--ok)}.tot.neg{color:var(--bad)}
+.over{text-align:center;padding:18px}
+.over p{margin:0 0 12px}
+.hist{font-size:.82rem;color:var(--mut);display:flex;gap:6px;flex-wrap:wrap}
+.hist span{padding:2px 8px;border-radius:999px;background:var(--card2)}
+.hist .p{color:var(--ok)}.hist .n{color:var(--bad)}
+@media(max-width:480px){.grid{grid-template-columns:repeat(5,1fr);gap:5px}.an i{font-size:1.25rem}.num{font-size:1.6rem}}
+</style>
+<div class="wrap">
+<header>
+  <h1>🐾 Jogo do Bicho <small>cassino de moedas virtuais</small></h1>
+  <div class="bal"><span>Saldo</span><b id="bal">50,00</b> 🪙</div>
+</header>
+<div class="aviso">Jogo de entretenimento com <b>moedas fictícias</b>, sem nenhum valor real e sem dinheiro envolvido. O jogo do bicho com dinheiro é contravenção penal no Brasil.</div>
+
+<section class="card" id="cardAposta">
+  <h2>1 · Escolha o modelo</h2>
+  <div class="tabs" id="tabs"></div>
+  <div class="seg" id="seg">
+    <button data-v="1" aria-pressed="true">Na cabeça (1º prêmio)</button>
+    <button data-v="5" aria-pressed="false">Do 1º ao 5º</button>
+  </div>
+  <div class="hint" id="hintModo"></div>
+</section>
+
+<section class="card">
+  <h2>2 · Escolha seu palpite</h2>
+  <div id="pick"></div>
+</section>
+
+<section class="card">
+  <h2>3 · Valor da aposta</h2>
+  <div class="stake"><button class="btn" id="menos" aria-label="Diminuir">−</button>
+    <input type="range" id="rng" min="25" max="1500" step="25" value="100" aria-label="Valor da aposta">
+    <button class="btn" id="mais" aria-label="Aumentar">+</button>
+    <output id="stakeOut">1,00</output></div>
+  <div class="chips" id="chips"></div>
+  <div class="pay" id="pay"></div>
+  <button class="btn pri big" id="add">Adicionar aposta</button>
+</section>
+
+<section class="card">
+  <h2>Sua cartela</h2>
+  <ul class="bets" id="bets"></ul>
+  <div class="tot" id="totBets" style="color:var(--mut);font-size:.88rem;font-weight:500"></div>
+  <button class="btn pri big" id="sortear" disabled>🎲 Sortear</button>
+</section>
+
+<section class="card" id="cardRes" hidden>
+  <h2>Resultado do sorteio</h2>
+  <div class="draw" id="draw"></div>
+  <div class="res" id="res"></div>
+  <div class="tot" id="resTot"></div>
+</section>
+
+<section class="card" id="cardOver" hidden>
+  <div class="over"><p><b>Suas moedas acabaram.</b><br><span class="empty">Nenhuma aposta mínima (0,25) é possível com o saldo atual.</span></p>
+  <button class="btn pri" id="restart">Recomeçar com 50,00 🪙</button></div>
+</section>
+
+<section class="card">
+  <h2>Últimas rodadas</h2>
+  <div class="hist" id="hist"><span>Nenhuma ainda</span></div>
+  <div style="margin-top:12px"><button class="btn" id="reset" style="font-size:.82rem">Reiniciar jogo</button></div>
+</section>
+</div>
+
+<script>
+const ANIMAIS=[["Avestruz","🦤"],["Águia","🦅"],["Burro","🫏"],["Borboleta","🦋"],["Cachorro","🐕"],["Cabra","🐐"],["Carneiro","🐏"],["Camelo","🐪"],["Cobra","🐍"],["Coelho","🐇"],["Cavalo","🐎"],["Elefante","🐘"],["Galo","🐓"],["Gato","🐈"],["Jacaré","🐊"],["Leão","🦁"],["Macaco","🐒"],["Porco","🐖"],["Pavão","🦚"],["Peru","🦃"],["Touro","🐂"],["Tigre","🐅"],["Urso","🐻"],["Veado","🦌"],["Vaca","🐄"]];
+const MODOS={
+  grupo:{nome:"Grupo",sub:"1 bicho",mult:18,dig:0,desc:"Escolha 1 dos 25 bichos. Acerta se a dezena sorteada pertence ao grupo dele."},
+  dezena:{nome:"Dezena",sub:"2 dígitos",mult:60,dig:2,desc:"Acerte os 2 últimos dígitos do número sorteado."},
+  centena:{nome:"Centena",sub:"3 dígitos",mult:600,dig:3,desc:"Acerte os 3 últimos dígitos do número sorteado."},
+  milhar:{nome:"Milhar",sub:"4 dígitos",mult:4000,dig:4,desc:"Acerte os 4 dígitos do número sorteado. O prêmio máximo!"}
+};
+const MIN=25,MAX=1500,INICIAL=5000,KEY="bicho_v1";
+const $=id=>document.getElementById(id);
+const fmt=c=>(c/100).toLocaleString("pt-BR",{minimumFractionDigits:2,maximumFractionDigits:2});
+const grupoDe=d=>{d=+d;return d===0?25:Math.ceil(d/4)};
+let S={saldo:INICIAL,hist:[]},modo="grupo",alc=1,pick=null,stake=100,bets=[],busy=false;
+
+function load(){try{const j=JSON.parse(localStorage.getItem(KEY));if(j&&typeof j.saldo==="number"){S=j}}catch(e){}}
+function save(){try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}}
+const comprometido=()=>bets.reduce((a,b)=>a+b.v,0);
+const livre=()=>S.saldo-comprometido();
+const rnd=n=>{const a=new Uint32Array(1);crypto.getRandomValues(a);return a[0]%n};
+
+function renderTabs(){
+  $("tabs").innerHTML=Object.entries(MODOS).map(([k,m])=>`<button class="tab" data-k="${k}" aria-pressed="${k===modo}"><b>${m.nome}</b><small>${m.sub} · ${m.mult}×</small></button>`).join("");
+  $("tabs").querySelectorAll(".tab").forEach(b=>b.onclick=()=>{if(busy)return;modo=b.dataset.k;pick=null;renderTabs();renderPick();renderPay()});
+  $("hintModo").textContent=MODOS[modo].desc;
+}
+function renderPick(){
+  const m=MODOS[modo],box=$("pick");
+  if(modo==="grupo"){
+    box.innerHTML=`<div class="grid">${ANIMAIS.map((a,i)=>`<button class="an" data-i="${i+1}" aria-pressed="${pick==i+1}"><i>${a[1]}</i>${a[0]}<em>${String(i+1).padStart(2,"0")}</em></button>`).join("")}</div>`;
+    box.querySelectorAll(".an").forEach(b=>b.onclick=()=>{pick=+b.dataset.i;renderPick()});
+  }else{
+    box.innerHTML=`<div class="numrow"><input class="num" id="num" inputmode="numeric" maxlength="${m.dig}" placeholder="${"0".repeat(m.dig)}" value="${pick||""}" aria-label="Seu número"><button class="btn" id="aleat">🎲 Aleatório</button><div id="bichoDe" class="hint" style="margin:0"></div></div><div class="hint">Digite ${m.dig} dígitos (use zeros à esquerda, ex.: ${"0".repeat(m.dig-1)}7).</div>`;
+    const inp=$("num");
+    const upd=()=>{pick=inp.value||null;const ok=inp.value.length===m.dig;const d=inp.value.slice(-2);$("bichoDe").innerHTML=ok?`${ANIMAIS[grupoDe(d)-1][1]} ${ANIMAIS[grupoDe(d)-1][0]}`:""};
+    inp.oninput=()=>{inp.value=inp.value.replace(/\D/g,"").slice(0,m.dig);upd()};
+    $("aleat").onclick=()=>{inp.value=String(rnd(10**m.dig)).padStart(m.dig,"0");upd()};
+    upd();
+  }
+}
+function pickOk(){
+  if(!pick)return false;
+  return modo==="grupo"?true:String(pick).length===MODOS[modo].dig;
+}
+function pickTxt(b){return b.modo==="grupo"?`${ANIMAIS[b.pick-1][1]} ${ANIMAIS[b.pick-1][0]} (grupo ${String(b.pick).padStart(2,"0")})`:b.pick}
+function renderStake(){
+  const max=Math.max(MIN,Math.min(MAX,Math.floor(livre()/MIN)*MIN));
+  $("rng").max=max;
+  if(stake>max)stake=max;
+  if(stake<MIN)stake=MIN;
+  $("rng").value=stake;$("stakeOut").textContent=fmt(stake);
+  $("chips").innerHTML=[25,100,500,1000,1500].filter(v=>v<=max).map(v=>`<button data-v="${v}">${fmt(v)}</button>`).join("");
+  $("chips").querySelectorAll("button").forEach(b=>b.onclick=()=>{stake=+b.dataset.v;renderStake();renderPay()});
+}
+function renderPay(){
+  const m=MODOS[modo],mult=m.mult/alc;
+  const p1={grupo:1/25,dezena:1/100,centena:1/1000,milhar:1/10000}[modo];
+  const p=alc===1?p1:1-Math.pow(1-p1,5);
+  const um=Math.round(1/p).toLocaleString("pt-BR");
+  $("pay").innerHTML=`Se acertar, cada acerto paga <b>${mult.toLocaleString("pt-BR")}×</b> → <b>${fmt(Math.round(stake*mult))} 🪙</b>${alc===5?" (por prêmio acertado)":""}<br>Chance real de acertar: <b style="color:var(--gold)">1 em ${um}</b>`;
+  $("add").disabled=busy||livre()<MIN;
+}
+function renderBets(){
+  $("bets").innerHTML=bets.length?bets.map((b,i)=>`<li><div class="t"><b>${MODOS[b.modo].nome}</b> · ${pickTxt(b)}<small>${b.alc===1?"Na cabeça":"1º ao 5º"} · ${MODOS[b.modo].mult/b.alc}×</small></div><b>${fmt(b.v)}</b><button aria-label="Remover" data-i="${i}">✕</button></li>`).join(""):`<li class="empty" style="background:none">Nenhuma aposta ainda.</li>`;
+  $("bets").querySelectorAll("button").forEach(b=>b.onclick=()=>{if(busy)return;bets.splice(+b.dataset.i,1);all()});
+  $("totBets").textContent=bets.length?`Total apostado: ${fmt(comprometido())} 🪙 · Disponível: ${fmt(livre())} 🪙`:"";
+  $("sortear").disabled=!bets.length||busy;
+}
+function renderHist(){
+  $("hist").innerHTML=S.hist.length?S.hist.map(h=>`<span class="${h>=0?"p":"n"}">${h>=0?"+":"−"}${fmt(Math.abs(h))}</span>`).join(""):"<span>Nenhuma ainda</span>";
+}
+function all(){
+  $("bal").textContent=fmt(S.saldo);
+  const over=S.saldo<MIN&&!busy;
+  $("cardOver").hidden=!over;$("cardAposta").style.opacity=over?.5:1;
+  renderStake();renderPay();renderBets();renderHist();
+}
+
+$("seg").querySelectorAll("button").forEach(b=>b.onclick=()=>{if(busy)return;alc=+b.dataset.v;$("seg").querySelectorAll("button").forEach(x=>x.setAttribute("aria-pressed",x===b));renderPay()});
+$("rng").oninput=e=>{stake=+e.target.value;$("stakeOut").textContent=fmt(stake);renderPay()};
+$("menos").onclick=()=>{stake=Math.max(MIN,stake-MIN);renderStake();renderPay()};
+$("mais").onclick=()=>{stake=stake+MIN;renderStake();renderPay()};
+$("add").onclick=()=>{
+  if(!pickOk()){alert_("Escolha um palpite válido antes de apostar.");return}
+  if(stake>livre()){alert_("Saldo insuficiente.");return}
+  bets.push({modo,pick:modo==="grupo"?pick:String(pick),alc,v:stake});
+  all();
+};
+function alert_(t){$("pay").innerHTML=`<span style="color:var(--bad)">${t}</span>`;setTimeout(renderPay,2000)}
+
+$("sortear").onclick=()=>{
+  if(!bets.length||busy)return;
+  busy=true;
+  const premios=Array.from({length:5},()=>String(rnd(10000)).padStart(4,"0"));
+  const apostado=comprometido();
+  let ganho=0;
+  const linhas=bets.map(b=>{
+    const n=b.alc===1?1:5;let acertos=0;
+    for(let i=0;i<n;i++){
+      const p=premios[i];
+      const ok=b.modo==="grupo"?grupoDe(p.slice(-2))===+b.pick:b.modo==="dezena"?p.slice(-2)===b.pick:b.modo==="centena"?p.slice(-3)===b.pick:p===b.pick;
+      if(ok)acertos++;
+    }
+    const g=Math.round(b.v*MODOS[b.modo].mult/b.alc*acertos);
+    ganho+=g;return{b,acertos,g};
+  });
+  const liquido=ganho-apostado;
+  S.saldo=S.saldo-apostado+ganho;
+  S.hist=[liquido,...S.hist].slice(0,10);
+  save();
+  const bkp=bets;bets=[];
+  $("cardRes").hidden=false;$("res").innerHTML="";$("resTot").textContent="";$("resTot").className="tot";
+  $("draw").innerHTML=premios.map((p,i)=>{const a=ANIMAIS[grupoDe(p.slice(-2))-1];return`<div class="prize" id="pz${i}"><span class="pos">${i+1}º</span><span class="m">${p.slice(0,1)}<u>${p.slice(1)}</u></span><span class="a"><i>${a[1]}</i>${a[0]}</span></div>`}).join("");
+  renderBets();$("sortear").disabled=true;$("add").disabled=true;
+  $("cardRes").scrollIntoView({behavior:"smooth",block:"start"});
+  premios.forEach((_,i)=>setTimeout(()=>$("pz"+i).classList.add("on"),500+i*650));
+  setTimeout(()=>{
+    $("res").innerHTML=linhas.map(l=>`<div class="${l.g?"w":"l"}"><span>${MODOS[l.b.modo].nome} ${pickTxt(l.b)} · ${fmt(l.b.v)}</span><b>${l.g?"+"+fmt(l.g)+" 🪙":"perdeu"}</b></div>`).join("");
+    const t=$("resTot");
+    t.className="tot "+(liquido>=0?"pos":"neg");
+    t.textContent=(liquido>=0?"Lucro da rodada: +":"Resultado da rodada: −")+fmt(Math.abs(liquido))+" 🪙";
+    busy=false;all();
+  },500+5*650+300);
+};
+$("restart").onclick=()=>{S={saldo:INICIAL,hist:[]};save();$("cardRes").hidden=true;bets=[];all()};
+$("reset").onclick=()=>{if(busy)return;S={saldo:INICIAL,hist:[]};save();bets=[];$("cardRes").hidden=true;all()};
+
+load();renderTabs();renderPick();all();
+</script>
+</body>
+</html>

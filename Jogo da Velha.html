@@ -1,0 +1,408 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Jogo da Velha</title>
+<meta name="claude:search" content="Jogo da velha (tic-tac-toe) em estilo fliperama retrô, com tela verde de monitor CRT, letras de videogame e sons de 8 bits. Escolha 1 jogador contra o computador ou 2 jogadores no mesmo PC, e depois um personagem em pixel art: maçã, gato, navio, gnomo ou alien. Tem placar de vitórias e empates.">
+
+<link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #0b0f0b;
+    --panel: #111811;
+    --fg: #39ff6a;
+    --dim: #1d6b31;
+    --accent: #ffd23f;
+    --danger: #ff4d4d;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; height: 100%; }
+  body {
+    background: var(--bg);
+    color: var(--fg);
+    font-family: 'Press Start 2P', monospace;
+    display: flex; justify-content: center; align-items: flex-start;
+    padding: 24px 16px;
+    min-height: 100vh;
+  }
+  /* efeito CRT */
+  body::after {
+    content: ""; pointer-events: none; position: fixed; inset: 0;
+    background: repeating-linear-gradient(to bottom, rgba(0,0,0,0) 0 2px, rgba(0,0,0,.25) 2px 4px);
+    z-index: 10;
+  }
+  .tela {
+    width: 100%; max-width: 480px;
+    border: 4px solid var(--fg);
+    box-shadow: 0 0 0 4px var(--bg), 0 0 0 8px var(--dim), 0 0 30px rgba(57,255,106,.25);
+    background: var(--panel);
+    padding: 20px 16px;
+    text-align: center;
+    text-shadow: 0 0 6px rgba(57,255,106,.6);
+  }
+  h1 { font-size: 20px; margin: 4px 0 18px; color: var(--accent); text-shadow: 3px 3px 0 #7a5a00; line-height: 1.4; }
+  h2 { font-size: 11px; margin: 0 0 14px; line-height: 1.6; }
+  .pisca { animation: pisca 1s steps(1) infinite; }
+  @keyframes pisca { 50% { opacity: 0; } }
+
+  .pecas { display: grid; grid-template-columns: repeat(5, 1fr); gap: 8px; margin-bottom: 16px; }
+  .peca {
+    background: var(--bg); border: 3px solid var(--dim); padding: 6px 2px 8px;
+    color: var(--fg); font-family: inherit; font-size: 7px; cursor: pointer;
+    display: flex; flex-direction: column; align-items: center; gap: 6px;
+  }
+  .peca svg { width: 100%; max-width: 52px; aspect-ratio: 1; }
+  .peca:hover:not(:disabled) { border-color: var(--accent); color: var(--accent); }
+  .peca:disabled { opacity: .25; cursor: not-allowed; }
+  .peca.j1 { border-color: var(--accent); }
+  .peca.j2 { border-color: #4dd2ff; }
+
+  .placar { display: flex; justify-content: space-between; gap: 8px; font-size: 9px; margin-bottom: 14px; }
+  .jog { flex: 1; border: 3px solid var(--dim); padding: 8px 4px; display: flex; align-items: center; gap: 6px; justify-content: center; }
+  .jog svg { width: 26px; height: 26px; }
+  .jog.vez { border-color: var(--accent); color: var(--accent); }
+  .empates { border: 3px solid var(--dim); padding: 8px 6px; display: flex; align-items: center; }
+
+  .tabuleiro {
+    display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px;
+    background: var(--fg); padding: 0; margin: 0 auto 16px; width: 100%; max-width: 330px; aspect-ratio: 1;
+    box-shadow: 0 0 12px rgba(57,255,106,.4);
+  }
+  .casa {
+    background: var(--panel); border: 0; cursor: pointer; padding: 12%;
+    display: flex; align-items: center; justify-content: center;
+  }
+  .casa svg { width: 100%; height: 100%; animation: surge .18s steps(3); }
+  @keyframes surge { from { transform: scale(.3); } to { transform: scale(1); } }
+  .casa:hover:empty { background: #18241a; }
+  .casa.vitoria { background: #3b3000; animation: pisca .5s steps(1) infinite; }
+  .casa:disabled { cursor: default; }
+
+  .msg { font-size: 11px; min-height: 30px; margin-bottom: 12px; line-height: 1.6; color: var(--accent); }
+  .botoes { display: flex; gap: 8px; justify-content: center; flex-wrap: wrap; }
+  .btn {
+    font-family: inherit; font-size: 9px; padding: 10px 12px; cursor: pointer;
+    background: var(--fg); color: var(--bg); border: 0; box-shadow: 4px 4px 0 var(--dim);
+  }
+  .btn:active { transform: translate(4px,4px); box-shadow: none; }
+  .btn.sec { background: var(--bg); color: var(--fg); border: 3px solid var(--fg); }
+  .modos { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-bottom: 16px; }
+  .modo {
+    background: var(--bg); border: 3px solid var(--dim); color: var(--fg); font-family: inherit;
+    padding: 18px 6px; cursor: pointer; display: flex; flex-direction: column; gap: 12px; align-items: center;
+  }
+  .modo b { font-size: 26px; color: var(--accent); text-shadow: 3px 3px 0 #7a5a00; }
+  .modo span { font-size: 8px; line-height: 1.7; }
+  .modo:hover { border-color: var(--accent); color: var(--accent); }
+  .escondido { display: none !important; }
+  .rodape { font-size: 7px; color: var(--dim); margin-top: 16px; }
+  @media (max-width: 400px) { h1 { font-size: 15px; } .peca span { font-size: 6px; } }
+</style>
+</head>
+<body>
+<div class="tela">
+  <h1>JOGO DA VELHA</h1>
+
+  <!-- Tela de modo -->
+  <section id="modo">
+    <h2>ESCOLHA SEU JOGADOR</h2>
+    <div class="modos">
+      <button class="modo" id="modo1"><b>1P</b><span>1 JOGADOR<br>VS COMPUTADOR</span></button>
+      <button class="modo" id="modo2"><b>2P</b><span>2 JOGADORES<br>NO MESMO PC</span></button>
+    </div>
+    <div class="msg pisca">&gt; INSIRA UMA FICHA</div>
+  </section>
+
+  <!-- Tela de escolha -->
+  <section id="escolha" class="escondido">
+    <h2 id="tituloEscolha">JOGADOR 1<br>ESCOLHA SUA PEÇA</h2>
+    <div class="pecas" id="listaPecas"></div>
+    <div class="msg pisca" id="dicaEscolha">&gt; CLIQUE EM UMA PEÇA</div>
+  </section>
+
+  <!-- Tela do jogo -->
+  <section id="jogo" class="escondido">
+    <div class="placar">
+      <div class="jog" id="p1"></div>
+      <div class="empates" id="emp">=0</div>
+      <div class="jog" id="p2"></div>
+    </div>
+    <div class="tabuleiro" id="tab"></div>
+    <div class="msg" id="msg"></div>
+    <div class="botoes">
+      <button class="btn" id="novaRodada">NOVA RODADA</button>
+      <button class="btn sec" id="trocar">MENU</button>
+    </div>
+  </section>
+
+  <div class="rodape">© 1985 FLIPERAMA DO BAIRRO</div>
+</div>
+
+<script>
+// ===== Pixel art das peças =====
+const CORES = {
+  R:'#e8322e', r:'#9c1414', g:'#6b3e1a', L:'#47d147', W:'#ffffff', K:'#1a1a1a',
+  Y:'#ffd23f', P:'#ff8fb1', O:'#ff9a3c', B:'#3b7dff', b:'#1d3f99', S:'#f3c79b',
+  N:'#b5763b', G:'#5cff5c', D:'#1c7a1c', C:'#4dd2ff', E:'#8a8a8a'
+};
+const PECAS = {
+  maca: { nome:'MAÇÃ', px:[
+    '.....g....',
+    '.....gLL..',
+    '...RR.RR..',
+    '..RRRRRRR.',
+    '.RWRRRRRRR',
+    '.RWRRRRRRR',
+    '.RRRRRRRRR',
+    '.RRRRRRRrR',
+    '..RRRRRrR.',
+    '...RR.RR..'
+  ]},
+  gato: { nome:'GATO', px:[
+    '.O......O.',
+    '.OO....OO.',
+    '.OPOOOOPO.',
+    '.OOOOOOOO.',
+    '.OGKOOGKO.',
+    '.OOOOOOOO.',
+    'WOOOPPOOOW',
+    '.OOOOOOOO.',
+    '..OOOOOO..',
+    '...O..O...'
+  ]},
+  navio: { nome:'NAVIO', px:[
+    '....g.....',
+    '....gWW...',
+    '....gWWW..',
+    '....gWWWW.',
+    '....gWWWWW',
+    '....g.....',
+    'NNNNNNNNNN',
+    '.NNKNNKNN.',
+    '..NNNNNN..',
+    'CC.CC.CC.C'
+  ]},
+  gnomo: { nome:'GNOMO', px:[
+    '....R.....',
+    '....RR....',
+    '...RRR....',
+    '...RRRR...',
+    '..RRRRRR..',
+    '.RRRRRRRR.',
+    '..SKSSKS..',
+    '..WSPPSW..',
+    '.WWWWWWWW.',
+    '..BWWWWB..',
+    '..BBBBBB..',
+    '..NN..NN..'
+  ]},
+  alien: { nome:'ALIEN', px:[
+    '.Y......Y.',
+    '..G....G..',
+    '..GGGGGG..',
+    '.GGGGGGGG.',
+    'GKKKGGKKKG',
+    'GKWKGGKWKG',
+    'GGGGGGGGGG',
+    '.GGDDDDGG.',
+    '..GGGGGG..',
+    '...G..G...'
+  ]}
+};
+
+function svgPeca(id) {
+  const px = PECAS[id].px;
+  const h = px.length, w = Math.max(...px.map(l => l.length));
+  const s = Math.max(w, h);
+  const ox = (s - w) / 2, oy = (s - h) / 2;
+  let rects = '';
+  px.forEach((linha, y) => [...linha].forEach((c, x) => {
+    if (CORES[c]) rects += `<rect x="${x+ox}" y="${y+oy}" width="1.02" height="1.02" fill="${CORES[c]}"/>`;
+  }));
+  return `<svg viewBox="0 0 ${s} ${s}" shape-rendering="crispEdges" xmlns="http://www.w3.org/2000/svg">${rects}</svg>`;
+}
+
+// ===== Som 8-bit =====
+let ac;
+function bip(freq = 440, dur = .08, tipo = 'square') {
+  try {
+    ac = ac || new (window.AudioContext || window.webkitAudioContext)();
+    const o = ac.createOscillator(), g = ac.createGain();
+    o.type = tipo; o.frequency.value = freq;
+    g.gain.setValueAtTime(.06, ac.currentTime);
+    g.gain.exponentialRampToValueAtTime(.0001, ac.currentTime + dur);
+    o.connect(g); g.connect(ac.destination);
+    o.start(); o.stop(ac.currentTime + dur);
+  } catch (e) {}
+}
+const melodia = (notas) => notas.forEach((f, i) => setTimeout(() => bip(f, .12), i * 120));
+
+// ===== Estado =====
+const $ = id => document.getElementById(id);
+let escolhas = [null, null];   // peças de J1 e J2
+let tab, vez, fim, placar = [0, 0, 0], quemComeca = 0;
+let contraCPU = false, rodadaId = 0;
+const nomeJ = j => (contraCPU && j === 1) ? 'CPU' : 'J' + (j + 1);
+const LINHAS = [[0,1,2],[3,4,5],[6,7,8],[0,3,6],[1,4,7],[2,5,8],[0,4,8],[2,4,6]];
+
+// ===== Escolha de peças =====
+function montarEscolha() {
+  const lista = $('listaPecas');
+  lista.innerHTML = '';
+  Object.keys(PECAS).forEach(id => {
+    const b = document.createElement('button');
+    b.className = 'peca';
+    b.innerHTML = svgPeca(id) + `<span>${PECAS[id].nome}</span>`;
+    const dono = escolhas.indexOf(id);
+    if (dono >= 0) { b.disabled = true; b.classList.add(dono === 0 ? 'j1' : 'j2'); }
+    b.onclick = () => escolher(id);
+    lista.appendChild(b);
+  });
+  const n = escolhas[0] ? 2 : 1;
+  $('tituloEscolha').innerHTML = `JOGADOR ${n}<br>ESCOLHA SEU PERSONAGEM`;
+  $('dicaEscolha').innerHTML = escolhas[0]
+    ? `&gt; ${PECAS[escolhas[0]].nome} JÁ É DO J1`
+    : '&gt; CLIQUE EM UMA PEÇA';
+}
+
+function escolher(id) {
+  if (escolhas.includes(id)) return;
+  bip(660);
+  if (!escolhas[0]) {
+    escolhas[0] = id;
+    if (!contraCPU) { montarEscolha(); return; }
+    // computador escolhe uma das peças que sobraram
+    const livres = Object.keys(PECAS).filter(p => p !== id);
+    escolhas[1] = livres[Math.floor(Math.random() * livres.length)];
+    montarEscolha();
+    $('dicaEscolha').innerHTML = `&gt; CPU ESCOLHEU ${PECAS[escolhas[1]].nome}`;
+    melodia([523, 659, 784]);
+    setTimeout(iniciarJogo, 1200);
+    return;
+  }
+  escolhas[1] = id;
+  melodia([523, 659, 784]);
+  setTimeout(iniciarJogo, 300);
+}
+
+// ===== Jogo =====
+function iniciarJogo() {
+  $('escolha').classList.add('escondido');
+  $('jogo').classList.remove('escondido');
+  novaRodada();
+}
+
+function novaRodada() {
+  tab = Array(9).fill(null);
+  vez = quemComeca;
+  quemComeca = 1 - quemComeca; // alterna quem começa
+  fim = false;
+  rodadaId++;
+  const t = $('tab');
+  t.innerHTML = '';
+  for (let i = 0; i < 9; i++) {
+    const c = document.createElement('button');
+    c.className = 'casa';
+    c.setAttribute('aria-label', 'casa ' + (i + 1));
+    c.onclick = () => jogar(i);
+    t.appendChild(c);
+  }
+  atualizar();
+  agendarCPU();
+}
+
+// ===== Computador =====
+function agendarCPU() {
+  if (!contraCPU || fim || vez !== 1) return;
+  const id = rodadaId;
+  setTimeout(() => { if (id === rodadaId && !fim && vez === 1) jogar(melhorCasa(), true); }, 600);
+}
+
+function melhorCasa() {
+  const livres = tab.map((v, i) => v === null ? i : -1).filter(i => i >= 0);
+  const completa = j => {          // casa que fecha uma linha do jogador j
+    for (const l of LINHAS) {
+      const minhas = l.filter(k => tab[k] === j).length;
+      const vazia = l.find(k => tab[k] === null);
+      if (minhas === 2 && vazia !== undefined) return vazia;
+    }
+    return -1;
+  };
+  let c = completa(1); if (c >= 0) return c;        // ganhar
+  c = completa(0); if (c >= 0 && Math.random() < .85) return c;  // bloquear (às vezes erra)
+  if (tab[4] === null) return 4;                     // centro
+  const cantos = [0, 2, 6, 8].filter(k => tab[k] === null);
+  if (cantos.length) return cantos[Math.floor(Math.random() * cantos.length)];
+  return livres[Math.floor(Math.random() * livres.length)];
+}
+
+function jogar(i, daCPU = false) {
+  if (fim || tab[i] !== null) return;
+  if (contraCPU && vez === 1 && !daCPU) return;   // não é sua vez
+  tab[i] = vez;
+  const casa = $('tab').children[i];
+  casa.innerHTML = svgPeca(escolhas[vez]);
+  casa.disabled = true;
+  bip(vez === 0 ? 523 : 392);
+
+  const linha = LINHAS.find(l => l.every(k => tab[k] === vez));
+  if (linha) {
+    fim = true;
+    placar[vez]++;
+    linha.forEach(k => $('tab').children[k].classList.add('vitoria'));
+    melodia([523, 659, 784, 1047]);
+    travar();
+    atualizar(`${PECAS[escolhas[vez]].nome} (${nomeJ(vez)}) VENCEU!`);
+    return;
+  }
+  if (tab.every(v => v !== null)) {
+    fim = true;
+    placar[2]++;
+    melodia([392, 330, 262]);
+    atualizar('DEU VELHA!');
+    return;
+  }
+  vez = 1 - vez;
+  atualizar();
+  agendarCPU();
+}
+
+function travar() { [...$('tab').children].forEach(c => c.disabled = true); }
+
+function atualizar(texto) {
+  [0, 1].forEach(j => {
+    const el = $('p' + (j + 1));
+    el.innerHTML = svgPeca(escolhas[j]) + `${nomeJ(j)}:${placar[j]}`;
+    el.classList.toggle('vez', !fim && vez === j);
+  });
+  $('emp').textContent = '=' + placar[2];
+  $('msg').textContent = texto || (contraCPU && vez === 1
+    ? `CPU PENSANDO...`
+    : `VEZ DO ${nomeJ(vez)}: ${PECAS[escolhas[vez]].nome}`);
+}
+
+$('novaRodada').onclick = () => { bip(880); novaRodada(); };
+$('trocar').onclick = () => {
+  bip(330);
+  escolhas = [null, null];
+  placar = [0, 0, 0];
+  quemComeca = 0;
+  rodadaId++;
+  $('jogo').classList.add('escondido');
+  $('modo').classList.remove('escondido');
+};
+
+function escolherModo(cpu) {
+  bip(660);
+  contraCPU = cpu;
+  escolhas = [null, null];
+  $('modo').classList.add('escondido');
+  $('escolha').classList.remove('escondido');
+  montarEscolha();
+}
+$('modo1').onclick = () => escolherModo(true);
+$('modo2').onclick = () => escolherModo(false);
+</script>
+</body>
+</html>

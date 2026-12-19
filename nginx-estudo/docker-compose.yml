@@ -1,0 +1,10 @@
+services:
+  nginx:
+    image: nginx:stable-alpine
+    container_name: nginx-estudo
+    ports:
+      - "8080:80"
+    volumes:
+      - ./html:/usr/share/nginx/html:ro
+      - ./conf.d:/etc/nginx/conf.d:ro
+    restart: unless-stopped

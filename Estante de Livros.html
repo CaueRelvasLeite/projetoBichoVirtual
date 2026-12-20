@@ -166,6 +166,18 @@
   .acoes button:hover { background: #f0e6d6; color: var(--tinta); }
   .curtir.ativo { color: #c0392b; }
 
+  .modo {
+    display: inline-block; margin-top: 12px; padding: 3px 12px;
+    border: 1px solid #5a4a3a; border-radius: 999px;
+    font-family: system-ui, sans-serif; font-size: .8rem; color: #cdbfa9;
+  }
+  .aviso {
+    background: #fdecea; border: 1px solid #f5c2bd; color: #8a1f14;
+    padding: 10px 14px; border-radius: 8px; margin-bottom: 12px;
+    font-family: system-ui, sans-serif; font-size: .9rem;
+  }
+  .botao:disabled { opacity: .6; cursor: wait; }
+
   .vazio {
     text-align: center; color: var(--suave); padding: 40px 20px;
     border: 2px dashed var(--borda); border-radius: 10px;
@@ -177,6 +189,7 @@
 <header>
   <h1>📚 Estante de Livros</h1>
   <p>Compartilhe os livros que você leu e o que achou deles</p>
+  <span class="modo" id="modo"></span>
 </header>
 
 <main>
@@ -244,31 +257,81 @@
         <option value="titulo">Título (A–Z)</option>
       </select>
     </div>
+    <div class="aviso" id="aviso" role="alert" hidden></div>
     <div class="contador" id="contador"></div>
     <div class="grade" id="lista"></div>
   </section>
 </main>
 
 <script>
+  // =============================================================
+  // CONFIGURAÇÃO
+  // Deixe vazio para usar o MODO LOCAL (livros salvos só neste navegador).
+  // Preencha com os dados do seu projeto Supabase para usar o MODO NUVEM
+  // (todo mundo que abrir a página vê os mesmos livros).
+  // Onde achar: painel do Supabase → Project Settings → API.
+  // =============================================================
+  const CONFIG = {
+    SUPABASE_URL: "",        // ex.: "https://abcdefgh.supabase.co"
+    SUPABASE_CHAVE_ANON: "", // a chave "anon public" (pode ficar no código)
+  };
+
   const CHAVE = "estante-livros";
   const CORES = ["#9c4a1a", "#2e5e4e", "#3b4a7a", "#7a2e4f", "#5a5a2e", "#2e4f6b"];
+  const usandoNuvem = Boolean(CONFIG.SUPABASE_URL && CONFIG.SUPABASE_CHAVE_ANON);
 
-  let livros = carregar();
+  let livros = [];
   let nota = 0;
   let capaDados = null;
   let editandoId = null;
 
   const $ = (id) => document.getElementById(id);
 
-  // ---------- Armazenamento (localStorage) ----------
-  function carregar() {
-    try { return JSON.parse(localStorage.getItem(CHAVE)) || exemplos(); }
-    catch { return exemplos(); }
-  }
-  function salvar() {
-    try { localStorage.setItem(CHAVE, JSON.stringify(livros)); }
-    catch { alert("Não foi possível salvar: o armazenamento do navegador está cheio. Tente uma capa menor."); }
-  }
+  // =============================================================
+  // CAMADA DE DADOS
+  // As duas "APIs" abaixo têm as mesmas funções. O resto da página
+  // não sabe (nem precisa saber) onde os livros estão guardados.
+  // Cada livro volta no formato:
+  // { id, titulo, autor, genero, ano, nota, resenha, nome, capa,
+  //   data, curtidas, curtido, meu }
+  // =============================================================
+
+  // ---------- Modo local: localStorage ----------
+  const apiLocal = {
+    async iniciar() {},
+    ler() {
+      try { return JSON.parse(localStorage.getItem(CHAVE)) || exemplos(); }
+      catch { return exemplos(); }
+    },
+    gravar(lista) {
+      try { localStorage.setItem(CHAVE, JSON.stringify(lista)); }
+      catch { throw new Error("O armazenamento do navegador está cheio. Tente uma capa menor."); }
+    },
+    async listar() {
+      return this.ler().map((l) => ({ ...l, meu: true }));
+    },
+    async criar(dados) {
+      const lista = this.ler();
+      lista.push({ id: Date.now(), ...dados, curtidas: 0, curtido: false, data: Date.now() });
+      this.gravar(lista);
+    },
+    async atualizar(id, dados) {
+      const lista = this.ler();
+      Object.assign(lista.find((x) => x.id === id), dados);
+      this.gravar(lista);
+    },
+    async excluir(id) {
+      this.gravar(this.ler().filter((x) => x.id !== id));
+    },
+    async alternarCurtida(livro) {
+      const lista = this.ler();
+      const l = lista.find((x) => x.id === livro.id);
+      l.curtido = !l.curtido;
+      l.curtidas += l.curtido ? 1 : -1;
+      this.gravar(lista);
+    },
+  };
+
   function exemplos() {
     const agora = Date.now();
     return [
@@ -277,6 +340,100 @@
       { id: agora - 1, titulo: "O Hobbit", autor: "J. R. R. Tolkien", genero: "Fantasia", ano: 1937, nota: 4,
         resenha: "Uma aventura leve e divertida, ótima porta de entrada para a Terra-média.", nome: "Estante", curtidas: 1, curtido: false, capa: null, data: agora - 3600000 },
     ];
+  }
+
+  // ---------- Modo nuvem: Supabase ----------
+  const apiNuvem = {
+    sb: null,     // cliente do Supabase
+    meuId: null,  // id do usuário (anônimo) deste navegador
+
+    async iniciar() {
+      // Carrega a biblioteca oficial direto de uma CDN (sem npm, sem build)
+      const { createClient } = await import("https://esm.sh/@supabase/supabase-js@2");
+      this.sb = createClient(CONFIG.SUPABASE_URL, CONFIG.SUPABASE_CHAVE_ANON);
+
+      // Login anônimo: cada navegador vira um "usuário" sem precisar de e-mail.
+      // A sessão fica salva, então na próxima visita é o mesmo usuário.
+      let { data: { session } } = await this.sb.auth.getSession();
+      if (!session) {
+        const { data, error } = await this.sb.auth.signInAnonymously();
+        if (error) throw new Error("Não foi possível entrar. Ative 'Anonymous Sign-Ins' no Supabase (Authentication → Sign In / Providers). Detalhe: " + error.message);
+        session = data.session;
+      }
+      this.meuId = session.user.id;
+
+      // Tempo real: quando alguém posta/curte, recarrega a lista
+      let espera;
+      const aoMudar = () => { clearTimeout(espera); espera = setTimeout(recarregar, 300); };
+      this.sb.channel("estante")
+        .on("postgres_changes", { event: "*", schema: "public", table: "livros" }, aoMudar)
+        .on("postgres_changes", { event: "*", schema: "public", table: "curtidas" }, aoMudar)
+        .subscribe();
+    },
+
+    async listar() {
+      // "curtidas(user_id)" traz junto a lista de quem curtiu cada livro
+      const { data, error } = await this.sb
+        .from("livros")
+        .select("*, curtidas(user_id)")
+        .order("criado_em", { ascending: false });
+      if (error) throw error;
+      return data.map((l) => ({
+        id: l.id, titulo: l.titulo, autor: l.autor, genero: l.genero, ano: l.ano,
+        nota: l.nota, resenha: l.resenha, nome: l.nome, capa: l.capa,
+        data: new Date(l.criado_em).getTime(),
+        curtidas: l.curtidas.length,
+        curtido: l.curtidas.some((c) => c.user_id === this.meuId),
+        meu: l.user_id === this.meuId,
+      }));
+    },
+    async criar(dados) {
+      const { error } = await this.sb.from("livros").insert(dados);
+      if (error) throw error;
+    },
+    async atualizar(id, dados) {
+      const { error } = await this.sb.from("livros").update(dados).eq("id", id);
+      if (error) throw error;
+    },
+    async excluir(id) {
+      const { error } = await this.sb.from("livros").delete().eq("id", id);
+      if (error) throw error;
+    },
+    async alternarCurtida(livro) {
+      const tabela = this.sb.from("curtidas");
+      const { error } = livro.curtido
+        ? await tabela.delete().eq("livro_id", livro.id).eq("user_id", this.meuId)
+        : await tabela.insert({ livro_id: livro.id });
+      if (error) throw error;
+    },
+  };
+
+  const api = usandoNuvem ? apiNuvem : apiLocal;
+
+  // =============================================================
+  // INTERFACE
+  // =============================================================
+  function avisar(msg) {
+    $("aviso").textContent = msg;
+    $("aviso").hidden = !msg;
+    if (msg && $("contador").textContent === "Carregando...") $("contador").textContent = "";
+  }
+
+  async function executar(acao) {
+    try {
+      avisar("");
+      await acao();
+    } catch (e) {
+      console.error(e);
+      avisar("⚠️ " + (e.message || e));
+    }
+  }
+
+  async function recarregar() {
+    await executar(async () => {
+      livros = await api.listar();
+      render();
+    });
   }
 
   // ---------- Estrelas do formulário ----------
@@ -332,17 +489,15 @@
       nome: $("nome").value.trim() || "Anônimo",
     };
     if (!dados.titulo || !dados.autor) return;
+    if (capaDados) dados.capa = capaDados;
 
-    if (editandoId) {
-      const l = livros.find((x) => x.id === editandoId);
-      Object.assign(l, dados);
-      if (capaDados) l.capa = capaDados;
-    } else {
-      livros.push({ id: Date.now(), ...dados, capa: capaDados, curtidas: 0, curtido: false, data: Date.now() });
-    }
-    salvar();
-    limparForm();
-    render();
+    $("botaoEnviar").disabled = true;
+    executar(async () => {
+      if (editandoId) await api.atualizar(editandoId, dados);
+      else await api.criar({ capa: null, ...dados });
+      limparForm();
+      await recarregar();
+    }).finally(() => { $("botaoEnviar").disabled = false; });
   });
 
   $("cancelar").onclick = limparForm;
@@ -357,9 +512,8 @@
     desenharNotas();
   }
 
-  function editar(id) {
-    const l = livros.find((x) => x.id === id);
-    editandoId = id;
+  function editar(l) {
+    editandoId = l.id;
     $("titulo").value = l.titulo;
     $("autor").value = l.autor;
     $("genero").value = l.genero;
@@ -376,18 +530,14 @@
     window.scrollTo({ top: 0, behavior: "smooth" });
   }
 
-  function excluir(id) {
+  function excluir(l) {
     if (!confirm("Excluir este livro da estante?")) return;
-    livros = livros.filter((x) => x.id !== id);
-    if (editandoId === id) limparForm();
-    salvar(); render();
+    if (editandoId === l.id) limparForm();
+    executar(async () => { await api.excluir(l.id); await recarregar(); });
   }
 
-  function curtir(id) {
-    const l = livros.find((x) => x.id === id);
-    l.curtido = !l.curtido;
-    l.curtidas += l.curtido ? 1 : -1;
-    salvar(); render();
+  function curtir(l) {
+    executar(async () => { await api.alternarCurtida(l); await recarregar(); });
   }
 
   // ---------- Renderização ----------
@@ -403,6 +553,10 @@
   }
   function dataBonita(ms) {
     return new Date(ms).toLocaleDateString("pt-BR", { day: "2-digit", month: "short", year: "numeric" });
+  }
+  // só aceita capas no formato que a própria página gera
+  function capaSegura(capa) {
+    return typeof capa === "string" && capa.startsWith("data:image/") ? capa : null;
   }
 
   function preencherFiltroGenero() {
@@ -433,18 +587,20 @@
     $("contador").textContent = `${visiveis.length} de ${livros.length} livro${livros.length === 1 ? "" : "s"}`;
 
     if (!visiveis.length) {
-      $("lista").innerHTML = `<div class="vazio">${livros.length ? "Nenhum livro encontrado com esses filtros." : "Sua estante está vazia. Poste o primeiro livro! 📖"}</div>`;
+      $("lista").innerHTML = `<div class="vazio">${livros.length ? "Nenhum livro encontrado com esses filtros." : "A estante está vazia. Poste o primeiro livro! 📖"}</div>`;
       return;
     }
 
-    $("lista").innerHTML = visiveis.map((l) => `
+    $("lista").innerHTML = visiveis.map((l) => {
+      const capa = capaSegura(l.capa);
+      return `
       <article class="livro">
-        ${l.capa
-          ? `<img class="capa" src="${l.capa}" alt="Capa de ${escapar(l.titulo)}">`
+        ${capa
+          ? `<img class="capa" src="${escapar(capa)}" alt="Capa de ${escapar(l.titulo)}">`
           : `<div class="capa-falsa" style="background:${corDoTitulo(l.titulo)}">${escapar(l.titulo)}</div>`}
         <div>
           <h3>${escapar(l.titulo)}</h3>
-          <div class="autor">${escapar(l.autor)}${l.ano ? " · " + l.ano : ""}</div>
+          <div class="autor">${escapar(l.autor)}${l.ano ? " · " + Number(l.ano) : ""}</div>
           <div class="meta">
             <span class="etiqueta">${escapar(l.genero)}</span>
             ${l.nota ? `<span class="estrelas" title="${l.nota} de 5">${"★".repeat(l.nota)}${"☆".repeat(5 - l.nota)}</span>` : ""}
@@ -454,24 +610,33 @@
             <span>por ${escapar(l.nome)} · ${dataBonita(l.data)}</span>
             <span class="acoes">
               <button class="curtir ${l.curtido ? "ativo" : ""}" data-acao="curtir" data-id="${l.id}">♥ ${l.curtidas}</button>
-              <button data-acao="editar" data-id="${l.id}">Editar</button>
-              <button data-acao="excluir" data-id="${l.id}">Excluir</button>
+              ${l.meu ? `<button data-acao="editar" data-id="${l.id}">Editar</button>
+              <button data-acao="excluir" data-id="${l.id}">Excluir</button>` : ""}
             </span>
           </div>
         </div>
-      </article>`).join("");
+      </article>`;
+    }).join("");
   }
 
   $("lista").addEventListener("click", (e) => {
     const b = e.target.closest("button[data-acao]");
     if (!b) return;
-    const id = Number(b.dataset.id);
-    ({ curtir, editar, excluir })[b.dataset.acao](id);
+    const livro = livros.find((l) => String(l.id) === b.dataset.id);
+    if (livro) ({ curtir, editar, excluir })[b.dataset.acao](livro);
   });
   ["busca", "filtroGenero", "ordem"].forEach((id) => $(id).addEventListener("input", render));
 
+  // ---------- Início ----------
+  $("modo").textContent = usandoNuvem
+    ? "☁️ Modo nuvem: todos veem os mesmos livros"
+    : "💾 Modo local: os livros ficam só neste navegador";
   desenharNotas();
-  render();
+  $("contador").textContent = "Carregando...";
+  executar(async () => {
+    await api.iniciar();
+    await recarregar();
+  });
 </script>
 </body>
 </html>

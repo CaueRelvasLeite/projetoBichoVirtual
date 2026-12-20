@@ -1,0 +1,477 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Estante de Livros</title>
+<style>
+  :root {
+    --bg: #f6f1e7;
+    --papel: #fffdf8;
+    --tinta: #2b2118;
+    --suave: #7a6a58;
+    --borda: #e3d8c6;
+    --destaque: #9c4a1a;
+    --destaque-escuro: #7a3812;
+    --estrela: #e0a526;
+    --sombra: 0 2px 10px rgba(60, 40, 20, .08);
+  }
+  * { box-sizing: border-box; }
+  [hidden] { display: none !important; }
+  body {
+    margin: 0;
+    font-family: Georgia, "Times New Roman", serif;
+    background: var(--bg);
+    color: var(--tinta);
+    line-height: 1.5;
+  }
+  header {
+    background: var(--tinta);
+    color: #f6f1e7;
+    padding: 28px 20px;
+    text-align: center;
+  }
+  header h1 { margin: 0; font-size: 2rem; letter-spacing: .5px; }
+  header p { margin: 6px 0 0; color: #cdbfa9; font-style: italic; }
+
+  main {
+    max-width: 1100px;
+    margin: 0 auto;
+    padding: 24px 16px 60px;
+    display: grid;
+    grid-template-columns: 340px 1fr;
+    gap: 24px;
+    align-items: start;
+  }
+  @media (max-width: 820px) { main { grid-template-columns: 1fr; } }
+
+  .cartao {
+    background: var(--papel);
+    border: 1px solid var(--borda);
+    border-radius: 10px;
+    box-shadow: var(--sombra);
+    padding: 20px;
+  }
+  .cartao h2 { margin: 0 0 14px; font-size: 1.25rem; }
+
+  form label {
+    display: block;
+    font-size: .85rem;
+    color: var(--suave);
+    margin: 12px 0 4px;
+    font-family: system-ui, sans-serif;
+  }
+  input, select, textarea {
+    width: 100%;
+    padding: 9px 10px;
+    border: 1px solid var(--borda);
+    border-radius: 6px;
+    font: inherit;
+    font-size: .95rem;
+    background: #fff;
+    color: var(--tinta);
+  }
+  input:focus, select:focus, textarea:focus {
+    outline: 2px solid var(--destaque);
+    outline-offset: 1px;
+  }
+  textarea { min-height: 90px; resize: vertical; }
+  .linha { display: flex; gap: 10px; }
+  .linha > div { flex: 1; }
+
+  .notas { display: flex; gap: 2px; }
+  .notas button {
+    background: none; border: none; cursor: pointer;
+    font-size: 1.6rem; color: #d6cbb8; padding: 0 2px; line-height: 1;
+  }
+  .notas button.ativa { color: var(--estrela); }
+
+  .previa {
+    margin-top: 8px;
+    display: none;
+    width: 80px; height: 120px;
+    object-fit: cover;
+    border-radius: 4px;
+    border: 1px solid var(--borda);
+  }
+
+  .botao {
+    display: inline-block;
+    margin-top: 16px;
+    width: 100%;
+    padding: 11px;
+    background: var(--destaque);
+    color: #fff;
+    border: none;
+    border-radius: 6px;
+    font: inherit;
+    font-size: 1rem;
+    cursor: pointer;
+  }
+  .botao:hover { background: var(--destaque-escuro); }
+  .botao.secundario {
+    background: transparent; color: var(--suave);
+    border: 1px solid var(--borda); margin-top: 8px;
+  }
+
+  .filtros {
+    display: flex; gap: 10px; flex-wrap: wrap; margin-bottom: 16px;
+  }
+  .filtros input { flex: 2; min-width: 180px; }
+  .filtros select { flex: 1; min-width: 140px; width: auto; }
+  .contador { color: var(--suave); font-size: .9rem; margin-bottom: 12px; font-family: system-ui, sans-serif; }
+
+  .grade { display: grid; gap: 16px; }
+  .livro {
+    display: grid;
+    grid-template-columns: 90px 1fr;
+    gap: 16px;
+    background: var(--papel);
+    border: 1px solid var(--borda);
+    border-radius: 10px;
+    box-shadow: var(--sombra);
+    padding: 16px;
+  }
+  .capa {
+    width: 90px; height: 135px;
+    border-radius: 4px;
+    object-fit: cover;
+    box-shadow: 2px 3px 8px rgba(0,0,0,.2);
+  }
+  .capa-falsa {
+    width: 90px; height: 135px;
+    border-radius: 4px;
+    display: flex; align-items: center; justify-content: center;
+    text-align: center; padding: 8px;
+    color: #fff; font-size: .8rem; font-weight: bold;
+    box-shadow: 2px 3px 8px rgba(0,0,0,.2);
+  }
+  .livro h3 { margin: 0; font-size: 1.15rem; }
+  .autor { color: var(--suave); font-style: italic; margin: 2px 0 6px; }
+  .meta { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; font-family: system-ui, sans-serif; font-size: .8rem; }
+  .etiqueta {
+    background: #f0e6d6; color: var(--destaque-escuro);
+    padding: 2px 8px; border-radius: 999px;
+  }
+  .estrelas { color: var(--estrela); letter-spacing: 1px; }
+  .resenha { margin: 10px 0 0; white-space: pre-wrap; }
+  .rodape-livro {
+    margin-top: 10px; display: flex; justify-content: space-between; align-items: center;
+    font-family: system-ui, sans-serif; font-size: .78rem; color: var(--suave);
+  }
+  .acoes button {
+    background: none; border: none; cursor: pointer; color: var(--suave);
+    font-size: .8rem; padding: 4px 6px; border-radius: 4px;
+  }
+  .acoes button:hover { background: #f0e6d6; color: var(--tinta); }
+  .curtir.ativo { color: #c0392b; }
+
+  .vazio {
+    text-align: center; color: var(--suave); padding: 40px 20px;
+    border: 2px dashed var(--borda); border-radius: 10px;
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <h1>📚 Estante de Livros</h1>
+  <p>Compartilhe os livros que você leu e o que achou deles</p>
+</header>
+
+<main>
+  <!-- Formulário de publicação -->
+  <section class="cartao">
+    <h2 id="tituloForm">Postar um livro</h2>
+    <form id="form">
+      <label for="titulo">Título *</label>
+      <input id="titulo" required maxlength="120" placeholder="Ex.: Dom Casmurro">
+
+      <label for="autor">Autor(a) *</label>
+      <input id="autor" required maxlength="80" placeholder="Ex.: Machado de Assis">
+
+      <div class="linha">
+        <div>
+          <label for="genero">Gênero</label>
+          <select id="genero">
+            <option>Romance</option>
+            <option>Ficção científica</option>
+            <option>Fantasia</option>
+            <option>Suspense</option>
+            <option>Terror</option>
+            <option>Biografia</option>
+            <option>Autoajuda</option>
+            <option>Tecnologia</option>
+            <option>História</option>
+            <option>Poesia</option>
+            <option>Infantil</option>
+            <option>Outro</option>
+          </select>
+        </div>
+        <div>
+          <label for="ano">Ano</label>
+          <input id="ano" type="number" min="0" max="2100" placeholder="1899">
+        </div>
+      </div>
+
+      <label>Sua nota</label>
+      <div class="notas" id="notas"></div>
+
+      <label for="capa">Capa (imagem, opcional)</label>
+      <input id="capa" type="file" accept="image/*">
+      <img id="previa" class="previa" alt="Prévia da capa">
+
+      <label for="resenha">Resenha</label>
+      <textarea id="resenha" maxlength="2000" placeholder="O que você achou do livro?"></textarea>
+
+      <label for="nome">Seu nome</label>
+      <input id="nome" maxlength="40" placeholder="Anônimo">
+
+      <button type="submit" class="botao" id="botaoEnviar">Publicar</button>
+      <button type="button" class="botao secundario" id="cancelar" hidden>Cancelar edição</button>
+    </form>
+  </section>
+
+  <!-- Lista de livros -->
+  <section>
+    <div class="filtros">
+      <input id="busca" type="search" placeholder="🔎 Buscar por título ou autor...">
+      <select id="filtroGenero"><option value="">Todos os gêneros</option></select>
+      <select id="ordem">
+        <option value="recentes">Mais recentes</option>
+        <option value="nota">Melhor nota</option>
+        <option value="curtidas">Mais curtidos</option>
+        <option value="titulo">Título (A–Z)</option>
+      </select>
+    </div>
+    <div class="contador" id="contador"></div>
+    <div class="grade" id="lista"></div>
+  </section>
+</main>
+
+<script>
+  const CHAVE = "estante-livros";
+  const CORES = ["#9c4a1a", "#2e5e4e", "#3b4a7a", "#7a2e4f", "#5a5a2e", "#2e4f6b"];
+
+  let livros = carregar();
+  let nota = 0;
+  let capaDados = null;
+  let editandoId = null;
+
+  const $ = (id) => document.getElementById(id);
+
+  // ---------- Armazenamento (localStorage) ----------
+  function carregar() {
+    try { return JSON.parse(localStorage.getItem(CHAVE)) || exemplos(); }
+    catch { return exemplos(); }
+  }
+  function salvar() {
+    try { localStorage.setItem(CHAVE, JSON.stringify(livros)); }
+    catch { alert("Não foi possível salvar: o armazenamento do navegador está cheio. Tente uma capa menor."); }
+  }
+  function exemplos() {
+    const agora = Date.now();
+    return [
+      { id: agora - 2, titulo: "Dom Casmurro", autor: "Machado de Assis", genero: "Romance", ano: 1899, nota: 5,
+        resenha: "Capitu traiu ou não traiu? Um clássico que continua gerando debate.", nome: "Estante", curtidas: 3, curtido: false, capa: null, data: agora - 86400000 },
+      { id: agora - 1, titulo: "O Hobbit", autor: "J. R. R. Tolkien", genero: "Fantasia", ano: 1937, nota: 4,
+        resenha: "Uma aventura leve e divertida, ótima porta de entrada para a Terra-média.", nome: "Estante", curtidas: 1, curtido: false, capa: null, data: agora - 3600000 },
+    ];
+  }
+
+  // ---------- Estrelas do formulário ----------
+  function desenharNotas() {
+    $("notas").innerHTML = "";
+    for (let i = 1; i <= 5; i++) {
+      const b = document.createElement("button");
+      b.type = "button";
+      b.textContent = "★";
+      b.title = i + " estrela" + (i > 1 ? "s" : "");
+      b.setAttribute("aria-label", b.title);
+      if (i <= nota) b.classList.add("ativa");
+      b.onclick = () => { nota = (nota === i ? 0 : i); desenharNotas(); };
+      $("notas").appendChild(b);
+    }
+  }
+
+  // ---------- Capa: reduz a imagem para economizar espaço ----------
+  $("capa").addEventListener("change", (e) => {
+    const arquivo = e.target.files[0];
+    if (!arquivo) return;
+    const leitor = new FileReader();
+    leitor.onload = () => {
+      const img = new Image();
+      img.onload = () => {
+        const larg = 240, alt = 360;
+        const canvas = document.createElement("canvas");
+        canvas.width = larg; canvas.height = alt;
+        const ctx = canvas.getContext("2d");
+        // recorta para proporção 2:3 (estilo capa de livro)
+        const escala = Math.max(larg / img.width, alt / img.height);
+        const w = img.width * escala, h = img.height * escala;
+        ctx.drawImage(img, (larg - w) / 2, (alt - h) / 2, w, h);
+        capaDados = canvas.toDataURL("image/jpeg", 0.8);
+        $("previa").src = capaDados;
+        $("previa").style.display = "block";
+      };
+      img.src = leitor.result;
+    };
+    leitor.readAsDataURL(arquivo);
+  });
+
+  // ---------- Publicar / editar ----------
+  $("form").addEventListener("submit", (e) => {
+    e.preventDefault();
+    const dados = {
+      titulo: $("titulo").value.trim(),
+      autor: $("autor").value.trim(),
+      genero: $("genero").value,
+      ano: $("ano").value ? Number($("ano").value) : null,
+      nota,
+      resenha: $("resenha").value.trim(),
+      nome: $("nome").value.trim() || "Anônimo",
+    };
+    if (!dados.titulo || !dados.autor) return;
+
+    if (editandoId) {
+      const l = livros.find((x) => x.id === editandoId);
+      Object.assign(l, dados);
+      if (capaDados) l.capa = capaDados;
+    } else {
+      livros.push({ id: Date.now(), ...dados, capa: capaDados, curtidas: 0, curtido: false, data: Date.now() });
+    }
+    salvar();
+    limparForm();
+    render();
+  });
+
+  $("cancelar").onclick = limparForm;
+
+  function limparForm() {
+    $("form").reset();
+    nota = 0; capaDados = null; editandoId = null;
+    $("previa").style.display = "none";
+    $("tituloForm").textContent = "Postar um livro";
+    $("botaoEnviar").textContent = "Publicar";
+    $("cancelar").hidden = true;
+    desenharNotas();
+  }
+
+  function editar(id) {
+    const l = livros.find((x) => x.id === id);
+    editandoId = id;
+    $("titulo").value = l.titulo;
+    $("autor").value = l.autor;
+    $("genero").value = l.genero;
+    $("ano").value = l.ano ?? "";
+    $("resenha").value = l.resenha;
+    $("nome").value = l.nome === "Anônimo" ? "" : l.nome;
+    nota = l.nota; capaDados = null;
+    if (l.capa) { $("previa").src = l.capa; $("previa").style.display = "block"; }
+    else $("previa").style.display = "none";
+    $("tituloForm").textContent = "Editar livro";
+    $("botaoEnviar").textContent = "Salvar alterações";
+    $("cancelar").hidden = false;
+    desenharNotas();
+    window.scrollTo({ top: 0, behavior: "smooth" });
+  }
+
+  function excluir(id) {
+    if (!confirm("Excluir este livro da estante?")) return;
+    livros = livros.filter((x) => x.id !== id);
+    if (editandoId === id) limparForm();
+    salvar(); render();
+  }
+
+  function curtir(id) {
+    const l = livros.find((x) => x.id === id);
+    l.curtido = !l.curtido;
+    l.curtidas += l.curtido ? 1 : -1;
+    salvar(); render();
+  }
+
+  // ---------- Renderização ----------
+  function escapar(txt) {
+    const d = document.createElement("div");
+    d.textContent = txt ?? "";
+    return d.innerHTML;
+  }
+  function corDoTitulo(t) {
+    let h = 0;
+    for (const c of t) h = (h * 31 + c.charCodeAt(0)) >>> 0;
+    return CORES[h % CORES.length];
+  }
+  function dataBonita(ms) {
+    return new Date(ms).toLocaleDateString("pt-BR", { day: "2-digit", month: "short", year: "numeric" });
+  }
+
+  function preencherFiltroGenero() {
+    const atual = $("filtroGenero").value;
+    const generos = [...new Set(livros.map((l) => l.genero))].sort();
+    $("filtroGenero").innerHTML = '<option value="">Todos os gêneros</option>' +
+      generos.map((g) => `<option${g === atual ? " selected" : ""}>${escapar(g)}</option>`).join("");
+  }
+
+  function render() {
+    preencherFiltroGenero();
+    const termo = $("busca").value.trim().toLowerCase();
+    const genero = $("filtroGenero").value;
+    const ordem = $("ordem").value;
+
+    let visiveis = livros.filter((l) =>
+      (!genero || l.genero === genero) &&
+      (!termo || l.titulo.toLowerCase().includes(termo) || l.autor.toLowerCase().includes(termo))
+    );
+    const ordenadores = {
+      recentes: (a, b) => b.data - a.data,
+      nota: (a, b) => b.nota - a.nota,
+      curtidas: (a, b) => b.curtidas - a.curtidas,
+      titulo: (a, b) => a.titulo.localeCompare(b.titulo, "pt-BR"),
+    };
+    visiveis.sort(ordenadores[ordem]);
+
+    $("contador").textContent = `${visiveis.length} de ${livros.length} livro${livros.length === 1 ? "" : "s"}`;
+
+    if (!visiveis.length) {
+      $("lista").innerHTML = `<div class="vazio">${livros.length ? "Nenhum livro encontrado com esses filtros." : "Sua estante está vazia. Poste o primeiro livro! 📖"}</div>`;
+      return;
+    }
+
+    $("lista").innerHTML = visiveis.map((l) => `
+      <article class="livro">
+        ${l.capa
+          ? `<img class="capa" src="${l.capa}" alt="Capa de ${escapar(l.titulo)}">`
+          : `<div class="capa-falsa" style="background:${corDoTitulo(l.titulo)}">${escapar(l.titulo)}</div>`}
+        <div>
+          <h3>${escapar(l.titulo)}</h3>
+          <div class="autor">${escapar(l.autor)}${l.ano ? " · " + l.ano : ""}</div>
+          <div class="meta">
+            <span class="etiqueta">${escapar(l.genero)}</span>
+            ${l.nota ? `<span class="estrelas" title="${l.nota} de 5">${"★".repeat(l.nota)}${"☆".repeat(5 - l.nota)}</span>` : ""}
+          </div>
+          ${l.resenha ? `<p class="resenha">${escapar(l.resenha)}</p>` : ""}
+          <div class="rodape-livro">
+            <span>por ${escapar(l.nome)} · ${dataBonita(l.data)}</span>
+            <span class="acoes">
+              <button class="curtir ${l.curtido ? "ativo" : ""}" data-acao="curtir" data-id="${l.id}">♥ ${l.curtidas}</button>
+              <button data-acao="editar" data-id="${l.id}">Editar</button>
+              <button data-acao="excluir" data-id="${l.id}">Excluir</button>
+            </span>
+          </div>
+        </div>
+      </article>`).join("");
+  }
+
+  $("lista").addEventListener("click", (e) => {
+    const b = e.target.closest("button[data-acao]");
+    if (!b) return;
+    const id = Number(b.dataset.id);
+    ({ curtir, editar, excluir })[b.dataset.acao](id);
+  });
+  ["busca", "filtroGenero", "ordem"].forEach((id) => $(id).addEventListener("input", render));
+
+  desenharNotas();
+  render();
+</script>
+</body>
+</html>

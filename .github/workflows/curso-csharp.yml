@@ -1,0 +1,22 @@
+name: Curso C# - Bicho Virtual
+
+on:
+  push:
+    paths: ["curso-csharp/projeto-final/**", ".github/workflows/curso-csharp.yml"]
+  pull_request:
+    paths: ["curso-csharp/projeto-final/**", ".github/workflows/curso-csharp.yml"]
+
+jobs:
+  build-e-testes:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: curso-csharp/projeto-final
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 8.0.x
+      - run: dotnet restore
+      - run: dotnet build --no-restore -c Release
+      - run: dotnet test --no-build -c Release

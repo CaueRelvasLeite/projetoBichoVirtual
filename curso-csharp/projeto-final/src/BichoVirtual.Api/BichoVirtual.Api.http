@@ -1,0 +1,21 @@
+# Requisições de exemplo (VS Code + REST Client, Visual Studio ou Rider).
+# Ajuste a porta conforme o que aparecer no terminal ao rodar a API.
+@base = http://localhost:5000
+
+### Listar bichinhos
+GET {{base}}/bichinhos
+
+### Adotar
+POST {{base}}/bichinhos
+Content-Type: application/json
+
+{ "nome": "Rex", "especie": "Cachorro" }
+
+### Nome inválido (400)
+POST {{base}}/bichinhos
+Content-Type: application/json
+
+{ "nome": "X", "especie": "Gato" }
+
+### Executar ação (troque o id)
+POST {{base}}/bichinhos/00000000-0000-0000-0000-000000000000/acoes/Brincar

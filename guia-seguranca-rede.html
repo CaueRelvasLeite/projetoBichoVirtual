@@ -1,0 +1,291 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Testes de segurança de rede</title>
+<meta name="claude:search" content="Guia de estudo interativo em português sobre como testar a segurança de uma rede de dados em laboratório próprio. Mostra as seis fases de um pentest numa escala clicável com ferramentas e comandos, um diagrama do laboratório virtual, uma checklist com progresso e onde praticar. Parecido com um roteiro de pentest ou cheat sheet de segurança ofensiva e defensiva.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;700&family=Geist+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#e9eaec,#141517);--ink:light-dark(#0c0c0d,#eceef0);--sub:light-dark(#4a4d52,#a4a8ae);--panel:light-dark(#fff,#1d1f22);--line:light-dark(#c9ccd1,#33363b);--acc:#ff4f00;--accInk:light-dark(#c23a00,#ff7a3d)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:24px}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Geist,system-ui,sans-serif;overflow-x:clip}
+.band{padding-block:clamp(28px,4vw,64px);padding-left:max(5vw,16px);padding-right:max(5vw,16px)}
+.wrap{max-width:1240px;margin:0 auto}
+h1{font-size:clamp(34px,5vw,52px);line-height:1.05;font-weight:500;margin:0 0 12px;letter-spacing:-.02em}
+h2{font-size:clamp(26px,3.4vw,36px);line-height:1.1;font-weight:500;margin:0 0 8px;letter-spacing:-.01em}
+h3{font-size:18px;margin:0 0 6px;font-weight:700}
+p{margin:0 0 12px;max-width:68ch}
+.lead{font-size:18px;color:var(--sub)}
+a{color:var(--accInk)}
+code,pre{font-family:"Geist Mono",ui-monospace,monospace;font-size:14px}
+pre{overflow-x:auto;background:#0c0c0d;color:#eceef0;padding:14px 16px;border-radius:8px;margin:0}
+.scroll{overflow-x:auto}
+.warn{background:var(--ink);color:var(--bg);padding:14px max(5vw,16px);font-size:15px}
+.warn b{color:var(--acc)}
+nav.scroll{display:flex;gap:20px;margin-top:20px;font-size:15px;white-space:nowrap}
+nav a{color:var(--ink);text-decoration:none;border-bottom:2px solid var(--line);padding-bottom:2px}
+nav a:hover{border-color:var(--acc)}
+
+/* instrumento */
+.inst{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:clamp(16px,3vw,32px);margin-top:28px}
+.read{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:24px;min-height:250px}
+@media(max-width:760px){.read{grid-template-columns:minmax(0,1fr)}}
+.read .num{font:500 15px "Geist Mono",monospace;color:var(--accInk)}
+.read h3{font-size:clamp(26px,3.5vw,38px);font-weight:500;line-height:1.05;margin:4px 0 10px}
+.tools{display:flex;flex-wrap:wrap;gap:8px;margin:10px 0 0;padding:0;list-style:none}
+.tools li{border:1px solid var(--line);border-radius:99px;padding:4px 12px;font-size:14px}
+.cmdbox{display:flex;flex-direction:column;gap:8px}
+.cmdbox .row{display:flex;justify-content:space-between;align-items:center;font-size:14px;color:var(--sub)}
+button{font:inherit;cursor:pointer}
+.copy{background:transparent;border:1px solid var(--line);color:var(--ink);border-radius:6px;padding:6px 12px;min-height:36px}
+.copy:focus-visible,.step:focus-visible,.pbtn:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+.scale{position:relative;margin-top:28px;padding-top:18px}
+.ticks{position:absolute;left:0;right:0;top:0;height:14px;background:repeating-linear-gradient(90deg,var(--line) 0 1px,transparent 1px calc(100%/60))}
+.track{position:absolute;left:0;right:0;top:14px;height:3px;background:var(--ink)}
+.ptr{position:absolute;top:-4px;width:0;height:0;border-left:9px solid transparent;border-right:9px solid transparent;border-top:14px solid var(--acc);transform:translateX(-50%);transition:left .35s ease}
+.steps{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:6px;position:relative}
+.step{background:none;border:0;color:var(--sub);text-align:start;padding:12px 4px 6px;min-height:44px;border-top:3px solid transparent;font-size:14px;line-height:1.25}
+.step b{display:block;font:500 13px "Geist Mono",monospace;color:var(--sub)}
+.step[aria-selected=true]{color:var(--ink);border-top-color:var(--acc)}
+.step[aria-selected=true] b{color:var(--accInk)}
+@media(max-width:900px){.step span{display:none}.step{text-align:center}}
+.pnav{display:flex;gap:8px;justify-content:flex-end;margin-top:14px}
+.pbtn{background:var(--ink);color:var(--bg);border:0;border-radius:8px;padding:10px 16px;min-height:44px}
+
+/* laboratório */
+.lab{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);gap:32px;align-items:center}
+@media(max-width:860px){.lab{grid-template-columns:minmax(0,1fr)}}
+svg text{font-family:Geist,system-ui,sans-serif}
+.list{padding-left:20px;margin:0}.list li{margin-bottom:8px}
+
+/* checklist */
+.ck{background:var(--ink);color:var(--bg)}
+.ck .lead{color:light-dark(#b5b8bd,#4a4d52)}
+.prog{display:flex;align-items:baseline;gap:16px;margin:18px 0 6px}
+.prog .big{font:500 clamp(44px,6vw,64px)/1 Geist,sans-serif;color:var(--acc)}
+.bar{height:8px;background:light-dark(#2b2d31,#c9ccd1);border-radius:99px;overflow:hidden;margin-bottom:28px}
+.bar i{display:block;height:100%;background:var(--acc);width:0;transition:width .3s}
+.groups{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,260px),1fr));gap:28px}
+.groups h3{border-bottom:1px solid light-dark(#3a3c40,#c9ccd1);padding-bottom:8px;margin-bottom:8px}
+.groups label{display:flex;gap:10px;align-items:flex-start;padding:8px 0;cursor:pointer;font-size:15px}
+.groups input{width:20px;height:20px;accent-color:var(--acc);flex:none;margin-top:2px}
+.groups input:checked+span{text-decoration:line-through;opacity:.6}
+.reset{background:transparent;color:inherit;border:1px solid currentColor;border-radius:8px;padding:8px 14px;min-height:44px;margin-top:24px}
+
+/* defesa e prática */
+.cols{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,240px),1fr));gap:20px;margin-top:20px}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:20px}
+.card p{font-size:15px;color:var(--sub);margin:0}
+.path{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:0;margin-top:24px;counter-reset:s}
+@media(max-width:700px){.path{grid-template-columns:minmax(0,1fr)}}
+.path div{border-top:3px solid var(--ink);padding:14px 16px 0 0}
+.path div:last-child{border-color:var(--acc)}
+.path b{font:500 32px Geist,sans-serif;color:var(--accInk);display:block}
+footer{font-size:14px;color:var(--sub)}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+
+<div class="warn"><b>Só com autorização.</b> Teste apenas redes suas ou com permissão por escrito. Invadir sistemas alheios é crime (no Brasil, Lei 12.737/2012). Tudo aqui é para o seu laboratório.</div>
+
+<header class="band">
+<div class="wrap">
+<h1>Testes de segurança de rede</h1>
+<p class="lead">Um pentest segue seis fases, do reconhecimento ao relatório. Clique numa fase para ver o objetivo, as ferramentas e um comando para rodar no seu laboratório.</p>
+<nav class="scroll" aria-label="Seções">
+<a href="#fases">Fases</a><a href="#lab">Laboratório</a><a href="#checklist">Checklist</a><a href="#defesa">Defesa</a><a href="#praticar">Onde praticar</a>
+</nav>
+
+<section class="inst" id="fases" aria-label="Fases do pentest">
+<div class="read" aria-live="polite">
+<div>
+<div class="num" id="rNum"></div>
+<h3 id="rName"></h3>
+<p id="rDesc"></p>
+<ul class="tools" id="rTools"></ul>
+</div>
+<div class="cmdbox">
+<div class="row"><span id="rCmdLabel">Comando de exemplo</span><button class="copy" id="copy" type="button">Copiar</button></div>
+<pre><code id="rCmd"></code></pre>
+<p style="font-size:14px;color:var(--sub);margin:0" id="rTip"></p>
+</div>
+</div>
+<div class="scale">
+<div class="ticks"></div><div class="track"></div><div class="ptr" id="ptr"></div>
+<div class="steps" role="tablist" id="steps"></div>
+</div>
+<div class="pnav">
+<button class="pbtn" id="prev" type="button">Anterior</button>
+<button class="pbtn" id="next" type="button">Próxima</button>
+</div>
+</section>
+</div>
+</header>
+
+<section class="band" id="lab" style="background:var(--panel)">
+<div class="wrap lab">
+<div>
+<svg viewBox="0 0 560 330" width="100%" role="img" aria-label="Diagrama do laboratório: Kali Linux ligado a uma rede interna isolada com Metasploitable, DVWA e um sensor Wazuh, sem saída para a internet">
+<rect x="8" y="8" width="544" height="314" rx="14" fill="none" stroke="var(--line)" stroke-width="2" stroke-dasharray="6 6"/>
+<text x="24" y="34" font-size="13" fill="var(--sub)">Rede interna isolada · 192.168.56.0/24</text>
+<g stroke="var(--ink)" stroke-width="2.5">
+<line x1="140" y1="170" x2="280" y2="170"/><line x1="280" y1="170" x2="418" y2="85"/><line x1="280" y1="170" x2="418" y2="170"/><line x1="280" y1="170" x2="418" y2="255"/>
+</g>
+<!-- atacante -->
+<rect x="40" y="128" width="100" height="70" rx="6" fill="#0c0c0d"/>
+<rect x="48" y="136" width="84" height="48" rx="3" fill="#1d1f22"/>
+<text x="56" y="156" font-size="11" fill="#ff4f00" font-family="Geist Mono,monospace">$ nmap</text>
+<text x="56" y="172" font-size="11" fill="#7c8087" font-family="Geist Mono,monospace">_</text>
+<rect x="70" y="198" width="40" height="6" fill="#0c0c0d"/>
+<text x="90" y="226" font-size="14" font-weight="700" text-anchor="middle" fill="var(--ink)">Kali Linux</text>
+<text x="90" y="243" font-size="12" text-anchor="middle" fill="var(--sub)">atacante · .10</text>
+<!-- switch -->
+<rect x="240" y="155" width="80" height="30" rx="5" fill="var(--ink)"/>
+<g fill="#ff4f00"><circle cx="254" cy="170" r="3"/><circle cx="266" cy="170" r="3"/><circle cx="278" cy="170" r="3"/></g>
+<text x="280" y="205" font-size="12" text-anchor="middle" fill="var(--sub)">switch virtual</text>
+<!-- alvos -->
+<g>
+<rect x="418" y="60" width="120" height="50" rx="6" fill="var(--bg)" stroke="var(--ink)" stroke-width="2"/>
+<text x="478" y="82" font-size="13" font-weight="700" text-anchor="middle" fill="var(--ink)">Metasploitable</text>
+<text x="478" y="99" font-size="12" text-anchor="middle" fill="var(--sub)">alvo · .20</text>
+<rect x="418" y="145" width="120" height="50" rx="6" fill="var(--bg)" stroke="var(--ink)" stroke-width="2"/>
+<text x="478" y="167" font-size="13" font-weight="700" text-anchor="middle" fill="var(--ink)">DVWA</text>
+<text x="478" y="184" font-size="12" text-anchor="middle" fill="var(--sub)">app web · .30</text>
+<rect x="418" y="230" width="120" height="50" rx="6" fill="#ff4f00"/>
+<text x="478" y="252" font-size="13" font-weight="700" text-anchor="middle" fill="#0c0c0d">Wazuh</text>
+<text x="478" y="269" font-size="12" text-anchor="middle" fill="#0c0c0d">defesa · .40</text>
+</g>
+<!-- internet bloqueada -->
+<g transform="translate(280 58)">
+<circle r="22" fill="none" stroke="var(--sub)" stroke-width="2"/>
+<text y="5" font-size="12" text-anchor="middle" fill="var(--sub)">web</text>
+<line x1="-26" y1="26" x2="26" y2="-26" stroke="#ff4f00" stroke-width="3"/>
+</g>
+<text x="280" y="100" font-size="12" text-anchor="middle" fill="var(--sub)">sem saída</text>
+</svg>
+</div>
+<div>
+<h2>Monte o laboratório antes de testar</h2>
+<p>Tudo roda em máquinas virtuais numa rede que não toca a sua rede de casa nem a internet.</p>
+<ul class="list">
+<li><b>Virtualização:</b> VirtualBox, VMware ou Proxmox.</li>
+<li><b>Atacante:</b> Kali Linux ou Parrot OS, com as ferramentas já instaladas.</li>
+<li><b>Alvos vulneráveis de propósito:</b> Metasploitable 2/3, DVWA, VMs do VulnHub.</li>
+<li><b>Rede:</b> modo "Rede interna" ou "Host-only" em todas as VMs.</li>
+<li><b>Snapshot:</b> salve um snapshot dos alvos para restaurar depois de cada teste.</li>
+</ul>
+<p style="font-size:14px;color:var(--sub)">Os IPs do diagrama são exemplos.</p>
+</div>
+</div>
+</section>
+
+<section class="band ck" id="checklist">
+<div class="wrap">
+<h2>Checklist do que verificar</h2>
+<p class="lead">Marque o que você já testou no laboratório. O progresso fica salvo só neste navegador.</p>
+<div class="prog"><span class="big" id="pct">0%</span><span id="pcount"></span></div>
+<div class="bar"><i id="pbar"></i></div>
+<div class="groups" id="groups"></div>
+<button class="reset" id="reset" type="button">Limpar marcações</button>
+</div>
+</section>
+
+<section class="band" id="defesa">
+<div class="wrap">
+<h2>Testar também é ver se a defesa detecta</h2>
+<p class="lead">Rode um ataque no laboratório e confira se o alerta aparece. Se não aparecer, você encontrou uma falha de monitoramento.</p>
+<div class="cols" id="defs"></div>
+</div>
+</section>
+
+<section class="band" id="praticar" style="background:var(--panel)">
+<div class="wrap">
+<h2>Onde praticar legalmente</h2>
+<div class="cols" id="sites"></div>
+<h3 style="margin-top:40px">Caminho sugerido para começar</h3>
+<div class="path">
+<div><b>1</b>Instale VirtualBox, Kali e Metasploitable.</div>
+<div><b>2</b>Domine o nmap e o Wireshark.</div>
+<div><b>3</b>Faça a trilha Pre-Security ou Jr Penetration Tester no TryHackMe.</div>
+<div><b>4</b>Escreva um relatório de cada teste. Isso conta muito em entrevistas.</div>
+</div>
+<p style="margin-top:32px">Certificações para mirar: <b>CompTIA Security+</b> e <b>eJPT</b> no início, depois <b>OSCP</b>.</p>
+</div>
+</section>
+
+<footer class="band"><div class="wrap">Guia de estudo. Use apenas em ambientes próprios ou com autorização formal.</div></footer>
+
+<script>
+{
+const phases=[
+{n:"Reconhecimento",d:"Descobrir quais hosts estão ativos na rede, seus IPs e endereços MAC, sem ainda olhar portas.",t:["nmap -sn","netdiscover","arp-scan"],c:"sudo nmap -sn 192.168.56.0/24",tip:"-sn faz só o ping sweep: lista hosts vivos sem varrer portas."},
+{n:"Varredura",d:"Encontrar portas abertas e identificar qual serviço e versão roda em cada uma.",t:["nmap -sV -sC","masscan","rustscan"],c:"sudo nmap -sV -sC -p- 192.168.56.20 -oN varredura.txt",tip:"-p- varre as 65.535 portas; -sV detecta versões; -oN salva o resultado."},
+{n:"Vulnerabilidades",d:"Cruzar os serviços encontrados com falhas conhecidas (CVEs) e configurações fracas.",t:["OpenVAS / Greenbone","Nessus Essentials","Nikto","searchsploit"],c:"searchsploit vsftpd 2.3.4\nnikto -h http://192.168.56.30",tip:"searchsploit busca exploits públicos pela versão do serviço."},
+{n:"Exploração",d:"Confirmar que a falha é real e pode ser explorada, sem causar dano além do necessário.",t:["Metasploit","Burp Suite","sqlmap"],c:"msfconsole\nsearch vsftpd\nuse exploit/unix/ftp/vsftpd_234_backdoor\nset RHOSTS 192.168.56.20\nrun",tip:"No Metasploitable 2 esse backdoor é o exercício clássico do primeiro acesso."},
+{n:"Pós-exploração",d:"Medir até onde um invasor chegaria: escalar privilégio, ver credenciais, alcançar outras máquinas.",t:["linpeas","winPEAS","Mimikatz (lab)","proxychains"],c:"id && uname -a\nsudo -l\nfind / -perm -4000 2>/dev/null",tip:"Procure binários SUID e permissões de sudo mal configuradas."},
+{n:"Relatório",d:"Documentar cada achado com evidência, impacto, severidade (CVSS) e como corrigir.",t:["CVSS 3.1","Markdown","Dradis","Ghostwriter"],c:"## Achado: vsftpd 2.3.4 com backdoor\nSeveridade: Crítica (CVSS 10.0)\nHost: 192.168.56.20:21\nEvidência: shell root obtida\nCorreção: atualizar o vsftpd",tip:"Um bom relatório vale mais que o ataque: é o que o cliente usa para corrigir."}
+];
+const checks=[
+{g:"Infraestrutura",i:["Portas e serviços expostos sem necessidade (Telnet, FTP, SMB)","Regras do firewall bloqueiam o que deveriam","Rede de visitantes isolada dos servidores","Senhas padrão em roteadores, switches e câmeras"]},
+{g:"Tráfego",i:["Dados sem criptografia capturados no Wireshark","Protocolos inseguros: HTTP, SNMP v1/v2, FTP","TLS antigo ou cifras fracas (testssl.sh)","DNS e DHCP sem proteção contra spoofing"]},
+{g:"Wi-Fi",i:["WPA2 ou WPA3 com senha forte","WPS desativado","Rede de convidados separada","Teste do handshake com Aircrack-ng (sua rede)"]},
+{g:"Sistemas e acesso",i:["Firmware e sistemas atualizados, sem CVEs conhecidas","Força das senhas testada com John ou Hydra (lab)","Contas com privilégio mínimo","Logs ativos e enviados para um servidor central"]}
+];
+const defs=[
+["Suricata ou Snort","IDS/IPS que inspeciona pacotes e alerta sobre assinaturas de ataque, como uma varredura nmap."],
+["Zeek","Gera registros detalhados de conexões, DNS e HTTP para investigar o que aconteceu."],
+["Wazuh","SIEM gratuito: junta logs das máquinas, detecta intrusões e verifica integridade de arquivos."],
+["Security Onion","Distribuição que reúne Suricata, Zeek e painéis de análise num só lugar."]
+];
+const sites=[
+["TryHackMe","https://tryhackme.com","Salas guiadas no navegador, ótimas para iniciantes."],
+["Hack The Box","https://www.hackthebox.com","Máquinas mais desafiadoras e trilhas da HTB Academy."],
+["PortSwigger Academy","https://portswigger.net/web-security","Segurança de aplicações web, gratuito e com laboratórios."],
+["VulnHub","https://www.vulnhub.com","VMs vulneráveis para baixar e rodar no seu laboratório."],
+["OWASP","https://owasp.org","Top 10, guias de teste e boas práticas de referência."]
+];
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const $=id=>document.getElementById(id);
+
+let cur=0;
+const stepsEl=$("steps");
+stepsEl.innerHTML=phases.map((p,i)=>`<button class="step" role="tab" type="button" id="s${i}" aria-selected="false"><b>${i+1}</b><span>${esc(p.n)}</span></button>`).join("");
+function show(i){
+  cur=(i+phases.length)%phases.length;const p=phases[cur];
+  $("rNum").textContent=`Fase ${cur+1} de ${phases.length}`;
+  $("rName").textContent=p.n;$("rDesc").textContent=p.d;
+  $("rTools").innerHTML=p.t.map(t=>`<li>${esc(t)}</li>`).join("");
+  $("rCmd").textContent=p.c;$("rTip").textContent=p.tip;
+  $("rCmdLabel").textContent=cur===5?"Modelo de achado":"Comando de exemplo";
+  [...stepsEl.children].forEach((b,k)=>b.setAttribute("aria-selected",k===cur));
+  $("ptr").style.left=`${(cur+.5)/phases.length*100}%`;
+  try{localStorage.setItem("seg-fase",cur)}catch(e){}
+}
+stepsEl.addEventListener("click",e=>{const b=e.target.closest(".step");if(b)show(+b.id.slice(1))});
+$("prev").onclick=()=>show(cur-1);$("next").onclick=()=>show(cur+1);
+$("fases").addEventListener("keydown",e=>{if(e.key==="ArrowRight")show(cur+1);if(e.key==="ArrowLeft")show(cur-1)});
+$("copy").onclick=async()=>{try{await navigator.clipboard.writeText(phases[cur].c);$("copy").textContent="Copiado"}catch(e){$("copy").textContent="Selecione e copie"}setTimeout(()=>$("copy").textContent="Copiar",1600)};
+let start=0;try{start=+(localStorage.getItem("seg-fase")||0)}catch(e){}
+show(start||0);
+
+let done={};try{done=JSON.parse(localStorage.getItem("seg-check")||"{}")}catch(e){}
+const total=checks.reduce((a,g)=>a+g.i.length,0);
+$("groups").innerHTML=checks.map((g,gi)=>`<div><h3>${esc(g.g)}</h3>${g.i.map((t,ii)=>{const id=`c${gi}-${ii}`;return `<label for="${id}"><input type="checkbox" id="${id}" ${done[id]?"checked":""}><span>${esc(t)}</span></label>`}).join("")}</div>`).join("");
+function prog(){const n=Object.values(done).filter(Boolean).length;const p=Math.round(n/total*100);$("pct").textContent=p+"%";$("pcount").textContent=`${n} de ${total} itens verificados`;$("pbar").style.width=p+"%"}
+$("groups").addEventListener("change",e=>{done[e.target.id]=e.target.checked;try{localStorage.setItem("seg-check",JSON.stringify(done))}catch(x){}prog()});
+$("reset").onclick=()=>{done={};document.querySelectorAll("#groups input").forEach(i=>i.checked=false);try{localStorage.removeItem("seg-check")}catch(x){}prog()};
+prog();
+
+$("defs").innerHTML=defs.map(([h,p])=>`<div class="card"><h3>${esc(h)}</h3><p>${esc(p)}</p></div>`).join("");
+$("sites").innerHTML=sites.map(([h,u,p])=>`<div class="card"><h3><a href="${u}" target="_blank" rel="noopener">${esc(h)}</a></h3><p>${esc(p)}</p></div>`).join("");
+
+addEventListener("claude:export",e=>e.detail.setRows("#groups",checks.flatMap((g,gi)=>g.i.map((t,ii)=>({"Grupo":g.g,"Item":t,"Verificado":done[`c${gi}-${ii}`]?"sim":"não"})))));
+}
+</script>
+</body>
+</html>
